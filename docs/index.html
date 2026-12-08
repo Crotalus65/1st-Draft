@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1st Draft — a word processor for first drafts</title>
+<meta name="description" content="1st Draft is a free, portable Windows word processor for the stage of writing that comes before formatting. A pageless window, OpenDocument files, styles, notes and comments.">
+<link rel="icon" type="image/png" href="images/favicon.png">
+<style>
+  :root {
+    --green: #2f5747;
+    --green-dark: #24443a;
+    --ink: #1f2328;
+    --muted: #59636e;
+    --paper: #ffffff;
+    --wash: #f4f6f5;
+    --rule: #d8dee4;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 17px/1.6 var(--sans); color: var(--ink); background: var(--paper); }
+  a { color: var(--green); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header.top { background: var(--green); color: #fff; }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
+  header.top img { width: 28px; height: 28px; }
+  header.top .name { font-weight: 600; font-size: 18px; }
+  header.top nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  header.top nav a { color: #e3ece8; text-decoration: none; }
+  header.top nav a:hover { color: #fff; text-decoration: underline; }
+
+  .hero { background: var(--wash); padding-bottom: 56px; }
+  .band { background: var(--green); color: #fff; padding: 40px 0 120px; }
+  .showcase { margin-top: -88px; }
+  .band h1 { font: 600 44px/1.15 var(--serif); margin: 0 0 12px; letter-spacing: -0.01em; }
+  .band p.lead { font-size: 20px; margin: 0; color: #e3ece8; max-width: 640px; }
+  .shot { background: var(--paper); border-radius: 10px; overflow: hidden; box-shadow: 0 18px 50px rgba(20, 40, 32, .22), 0 2px 6px rgba(20, 40, 32, .12); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot img[hidden] { display: none; }
+  .toggle { display: flex; justify-content: center; gap: 6px; margin-top: 16px; }
+  .toggle button { font: 14px var(--sans); padding: 5px 14px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); color: var(--muted); cursor: pointer; }
+  .toggle button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .download { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 34px; }
+  .button { display: inline-block; background: var(--green); color: #fff; text-decoration: none; font-weight: 600; padding: 12px 22px; border-radius: 8px; }
+  .button:hover { background: var(--green-dark); }
+  .download .meta { color: var(--muted); font-size: 15px; }
+
+  section { padding: 56px 0; }
+  section + section { border-top: 1px solid var(--rule); }
+  h2 { font: 600 30px/1.2 var(--serif); margin: 0 0 14px; }
+  h3 { font-size: 17px; margin: 0 0 4px; }
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 26px; }
+  .why p, .features p { margin: 0; color: var(--muted); font-size: 16px; }
+  .narrow { max-width: 700px; }
+  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; margin-top: 26px; }
+  ol.steps { padding-left: 22px; margin: 18px 0 0; }
+  ol.steps li { margin-bottom: 10px; }
+  code { font: 15px Consolas, "Courier New", monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+  footer { background: var(--wash); border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; padding: 26px 0; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+  @media (max-width: 760px) {
+    .band h1 { font-size: 34px; }
+    .why, .features { grid-template-columns: 1fr; }
+    header.top nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <img src="images/icon.png" alt="">
+    <span class="name">1st Draft</span>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#get-started">Get started</a>
+      <a href="https://github.com/Crotalus65/1st-Draft/blob/main/README.md">User guide</a>
+      <a href="https://github.com/Crotalus65/1st-Draft">Source</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="band">
+    <div class="wrap">
+      <h1>A word processor for first drafts</h1>
+      <p class="lead">A pageless word processor for initial drafts of long-form and academic texts. One continuous window for the stage of writing that comes before any kind of formatting.</p>
+    </div>
+  </div>
+  <div class="wrap showcase">
+    <div class="shot">
+      <img id="shot-light" src="images/light.png" width="1536" height="864" alt="1st Draft with a chapter open: a title, headings, body text and a block quotation in one continuous window, with the menus and toolbar above.">
+      <img id="shot-dark" src="images/dark.png" width="1536" height="864" alt="The same chapter in Dark Mode." hidden>
+    </div>
+    <div class="toggle" role="group" aria-label="Screenshot">
+      <button type="button" data-show="light" aria-pressed="true">Light</button>
+      <button type="button" data-show="dark" aria-pressed="false">Dark</button>
+    </div>
+    <div class="download">
+      <a class="button" href="https://github.com/Crotalus65/1st-Draft/releases/latest">Download 1st Draft 1.0.0</a>
+      <span class="meta">Free · Windows, 64-bit · No installation</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <div class="wrap">
+      <h2>Write first. Format later.</h2>
+      <p class="narrow">Most word processors put a printed page in front of you from the first sentence. 1st Draft keeps the page out of the way until you need it: you write in one continuous window, and the document carries its page settings with it for the day it goes to Writer, Word or a printer.</p>
+      <div class="why">
+        <div>
+          <h3>Pageless</h3>
+          <p>Each manuscript opens in its own continuous window. No page breaks, margins or rulers while you draft.</p>
+        </div>
+        <div>
+          <h3>Open files</h3>
+          <p>Documents are saved as OpenDocument Text (.odt), which LibreOffice Writer and Word both open, so your drafts are never locked into one program.</p>
+        </div>
+        <div>
+          <h3>Portable</h3>
+          <p>One program file and the folders beside it. Nothing is installed, so it runs from any folder and can be moved or copied whole.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <div class="features">
+        <div>
+          <h3>Opens what you already have</h3>
+          <p>Writer and Word documents, Markdown, HTML, plain text and Rich Text. Files from other programs open as copies, so the original is never changed.</p>
+        </div>
+        <div>
+          <h3>Exports what others need</h3>
+          <p>PDF, HTML and Word (.docx), and a copy without comments to send out. Print Preview shows the pages before they print.</p>
+        </div>
+        <div>
+          <h3>Styles</h3>
+          <p>Body Text, four headings, Block Quote and Code Block from the start, plus your own paragraph and character styles. Save a set and reuse it; Academic, Blog and Typewriter sets are included.</p>
+        </div>
+        <div>
+          <h3>Footnotes, endnotes and comments</h3>
+          <p>Notes and review comments are edited in place or in the side panel, and travel with the document to Writer and Word.</p>
+        </div>
+        <div>
+          <h3>Navigation and folding</h3>
+          <p>An outline of your headings in the side panel, and any heading can be folded to hide the section under it while you work elsewhere.</p>
+        </div>
+        <div>
+          <h3>Snapshots</h3>
+          <p>Dated copies of each changed draft are saved every hour, by default, as ordinary .odt files you can open beside the current version.</p>
+        </div>
+        <div>
+          <h3>Picks up where you left off</h3>
+          <p>Documents, unsaved drafts and windows come back where they were the next time you start it, even after a crash.</p>
+        </div>
+        <div>
+          <h3>Your look</h3>
+          <p>Dark Mode, editable color themes, a toolbar you can rearrange or turn off, and a Control Panel for writing without one.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="get-started">
+    <div class="wrap"><div class="narrow">
+      <h2>Get started</h2>
+      <ol class="steps">
+        <li>Download <code>1st-Draft-1_0_0-win-x64.zip</code> from the <a href="https://github.com/Crotalus65/1st-Draft/releases/latest">latest release</a>.</li>
+        <li>Unzip it into a folder of its own, for example in Documents.</li>
+        <li>Run <code>1st-Draft.exe</code>. To keep it handy, right-click its taskbar button and choose <strong>Pin to taskbar</strong>.</li>
+      </ol>
+      <p>Settings, fonts, styles, themes and toolbars are kept in folders beside the program. To update, close 1st Draft and replace <code>1st-Draft.exe</code> with the new one; everything else stays.</p>
+      <p>The full user guide is in the program under <strong>Help → User Guide</strong> (F1), and <a href="https://github.com/Crotalus65/1st-Draft/blob/main/README.md">on GitHub</a>. What changed in each version is in the <a href="https://github.com/Crotalus65/1st-Draft/blob/main/CHANGES.md">change history</a>.</p>
+    </div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>1st Draft 1.0.0</span>
+    <a href="https://github.com/Crotalus65/1st-Draft">Source on GitHub</a>
+    <a href="https://github.com/Crotalus65/1st-Draft/issues">Report a problem</a>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.toggle button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var dark = button.dataset.show === 'dark';
+      document.getElementById('shot-light').hidden = dark;
+      document.getElementById('shot-dark').hidden = !dark;
+      document.querySelectorAll('.toggle button').forEach(function (other) {
+        other.setAttribute('aria-pressed', String(other === button));
+      });
+    });
+  });
+</script>
+</body>
+</html>
