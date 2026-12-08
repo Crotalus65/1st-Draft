@@ -58,6 +58,10 @@
   .narrow { max-width: 700px; }
   .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 40px; margin-top: 26px; }
   ol.steps { padding-left: 22px; margin: 18px 0 0; }
+  #unsigned h3 { margin-top: 26px; }
+  #unsigned ul { padding-left: 22px; }
+  #unsigned li { margin-bottom: 10px; }
+  code.hash { word-break: break-all; font-size: 14px; }
   ol.steps li { margin-bottom: 10px; }
   code { font: 15px Consolas, "Courier New", monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
   footer { background: var(--wash); border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; padding: 26px 0; }
@@ -79,6 +83,7 @@
     <nav>
       <a href="#features">Features</a>
       <a href="#get-started">Get started</a>
+      <a href="#unsigned">Is it safe?</a>
       <a href="https://github.com/Crotalus65/1st-Draft/blob/main/README.md">User guide</a>
       <a href="https://github.com/Crotalus65/1st-Draft">Source</a>
     </nav>
@@ -176,10 +181,30 @@
       <ol class="steps">
         <li>Download <code>1st-Draft-1_0_0-win-x64.zip</code> from the <a href="https://github.com/Crotalus65/1st-Draft/releases/latest">latest release</a>.</li>
         <li>Unzip it into a folder of its own, for example in Documents.</li>
-        <li>Run <code>1st-Draft.exe</code>. To keep it handy, right-click its taskbar button and choose <strong>Pin to taskbar</strong>.</li>
+        <li>Run <code>1st-Draft.exe</code>. Windows will probably warn you that the program is unrecognized; <a href="#unsigned">here is why, and what to do</a>. To keep it handy, right-click its taskbar button and choose <strong>Pin to taskbar</strong>.</li>
       </ol>
       <p>Settings, fonts, styles, themes and toolbars are kept in folders beside the program. To update, close 1st Draft and replace <code>1st-Draft.exe</code> with the new one; everything else stays.</p>
       <p>The full user guide is in the program under <strong>Help → User Guide</strong> (F1), and <a href="https://github.com/Crotalus65/1st-Draft/blob/main/README.md">on GitHub</a>. What changed in each version is in the <a href="https://github.com/Crotalus65/1st-Draft/blob/main/CHANGES.md">change history</a>.</p>
+    </div></div>
+  </section>
+
+  <section id="unsigned">
+    <div class="wrap"><div class="narrow">
+      <h2>Why Windows warns you, and how to check the program</h2>
+      <p>The first time you run 1st Draft, Windows will probably show a blue screen that says <strong>“Windows protected your PC”</strong>. That is Microsoft Defender SmartScreen, and it appears because 1st Draft is <strong>not digitally signed</strong>.</p>
+      <p>A digital signature is a certificate, bought every year, that tells Windows which company published a program. Windows also trusts a program more once many people have downloaded it. 1st Draft is a free project by one person, so it has neither, and SmartScreen warns about any program like that. The warning says nothing about what the program does.</p>
+      <h3>To run it anyway</h3>
+      <ul>
+        <li>On the blue screen, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+        <li>Or, before you unzip the download, right-click the ZIP file, choose <strong>Properties</strong>, tick <strong>Unblock</strong> at the bottom of the General tab, and click <strong>OK</strong>. The program you unzip then starts without the warning.</li>
+      </ul>
+      <p>1st Draft runs with your ordinary user rights. It never asks for administrator permission. If a window ever asks you to let it “make changes to your device”, don’t allow it: that is not 1st Draft.</p>
+      <h3>Check it before you run it</h3>
+      <ul>
+        <li><strong>Scan it.</strong> Upload the ZIP or <code>1st-Draft.exe</code> to <a href="https://www.virustotal.com/">VirusTotal</a>, a free service that checks a file with about 70 antivirus programs at once. Now and then one lesser-known scanner flags an unsigned program as suspicious only because it is unsigned. Look at what the major ones say.</li>
+        <li><strong>Make sure the download is the real one.</strong> The SHA-256 fingerprint of <code>1st-Draft-1_0_0-win-x64.zip</code> is<br><code class="hash">91634edcd1c9ae3fd404d651d0f8c477209f04bc79944be16ee0f665985241da</code><br>In Windows PowerShell, run <code>Get-FileHash .\1st-Draft-1_0_0-win-x64.zip</code> in the folder where you saved it; the line of letters and numbers it prints should match. VirusTotal shows the same fingerprint at the top of its report.</li>
+        <li><strong>Or build it yourself.</strong> All of the source is <a href="https://github.com/Crotalus65/1st-Draft">on GitHub</a> and in the ZIP’s <code>source</code> folder. With a current <a href="https://nodejs.org/">Node.js</a> LTS installed, run <code>npm ci</code> and then <code>npm run dist</code> in that folder; the program appears as <code>release\1st-Draft.exe</code>. The steps are under <strong>Rebuild and verify</strong> in the <a href="https://github.com/Crotalus65/1st-Draft/blob/main/README.md#rebuild-and-verify">user guide</a>.</li>
+      </ul>
     </div></div>
   </section>
 </main>
