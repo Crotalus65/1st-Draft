@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: firstdraft-font:">
+  <title>1st Draft</title>
+  <link rel="stylesheet" href="app.css">
+  <style>
+    html, body { margin: 0; height: 100%; }
+    body { display: flex; flex-direction: column; font-family: system-ui, sans-serif; }
+    #toolbar { flex: none; border-bottom: 1px solid var(--fd-c-toolbar-divider, #ddd); }
+    #editor-scroll { flex: 1; overflow-y: auto; }
+
+    /* Pageless view (spec §4.3.1, margins tightened in §4.4): text flows to
+       the window width; margins are 1/8in on all sides. */
+    #editor { min-height: 100%; box-sizing: border-box; padding: 0.125in; }
+
+    /* Suppress Chromium's amber default focus ring on the editable area. */
+    .stilo-content:focus, .ProseMirror:focus { outline: none; }
+
+    /* Font menu: about eleven entries visible, then a scrollbar (§4.4). */
+    .stilo-dropdown__menu[aria-label="Font"] { max-height: 22em; overflow-y: auto; }
+
+    /* Styles dropdown (§4.11): the character styles section header is a
+       disabled option row (stilo has no true separator) dressed as a
+       labeled divider. currentColor keeps the rule theme-neutral. */
+    .stilo-dropdown__option--character-styles {
+      border-top: 1px solid currentColor;
+      margin-top: 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .stilo-dropdown__option--character-styles[aria-disabled="true"] { opacity: 0.65; }
+
+    /* Both print commands paginate the live manuscript with this sheet. */
+    @page {
+      size: letter portrait;
+      margin: 1in;
+      background: white;
+      @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font: 10pt Arial, sans-serif;
+        color: #222;
+        text-align: center;
+        vertical-align: middle;
+      }
+    }
+    @media print {
+      html, body { height: auto; }
+      body { display: block; }
+      #toolbar, #statusbar { display: none !important; }
+      #editor-scroll { overflow: visible; }
+      #editor, #editor > .ProseMirror { min-height: 0; padding: 0; }
+      #editor-scroll > .fd-endnotes { margin-inline: 0; }
+      #editor-scroll p { orphans: 2; widows: 2; }
+      .stilo-content {
+        zoom: 1 !important;
+        caret-color: transparent;
+        /* Find highlights belong to the editor. Authored marks keep their own fill. */
+        --stilo-color-search-match: transparent;
+        --stilo-color-search-current: transparent;
+      }
+      .stilo-placeholder::before { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" class="fd-symbol-bank" aria-hidden="true" focusable="false"><defs id="fd-symbols"></defs></svg>
+  <header id="fd-window-header" hidden>
+    <div id="fd-title-strip"><div id="fd-title-content"><img src="icon.png" alt=""><span id="fd-window-title"></span></div></div>
+    <div id="fd-menubar" class="fd-menu-strip" role="menubar" aria-label="Application menu"></div>
+  </header>
+  <div id="toolbar"></div>
+  <div id="fd-document-area">
+  <div id="editor-scroll">
+    <div id="editor"></div>
+  </div>
+  <div id="fd-panel-strip">
+    <button id="fd-panel-toggle" type="button" aria-expanded="false" aria-controls="fd-side-panel" title="Show the side panel" aria-label="Show the side panel"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" focusable="false"><path d="M7.5 0.5v13L0.5 7z" fill="currentColor"/></svg></button>
+  </div>
+  <aside id="fd-side-panel" hidden aria-label="Side panel">
+    <div class="fd-panel-tabs" role="tablist" aria-label="Side panel views">
+      <button type="button" role="tab" data-view="control" title="Control Panel" aria-label="Control Panel"><svg width="18" height="18" aria-hidden="true" focusable="false"><use href="#fd-icon-options" fill="currentColor"/></svg></button>
+      <button type="button" role="tab" data-view="navigation" title="Navigation" aria-label="Navigation"><svg width="18" height="18" aria-hidden="true" focusable="false"><use href="#fd-icon-list_bar_tree" fill="currentColor"/></svg></button>
+      <button type="button" role="tab" data-view="comments" title="Comments" aria-label="Comments"><svg width="18" height="18" aria-hidden="true" focusable="false"><use href="#fd-icon-comment_multiple" fill="currentColor"/></svg></button>
+      <button type="button" role="tab" data-view="footnotes" title="Footnotes" aria-label="Footnotes"><svg width="18" height="18" aria-hidden="true" focusable="false"><use href="#fd-icon-text_footnote" fill="currentColor"/></svg></button>
+      <button type="button" role="tab" data-view="endnotes" title="Endnotes" aria-label="Endnotes"><svg width="18" height="18" aria-hidden="true" focusable="false"><use href="#fd-icon-document_endnote" fill="currentColor"/></svg></button>
+    </div>
+    <section id="fd-control" class="fd-panel-view" data-view="control" role="tabpanel" hidden aria-labelledby="fd-control-heading">
+      <header><h2 id="fd-control-heading">Control Panel</h2><div class="fd-control-program"></div><button type="button" data-close aria-label="Close the side panel">×</button></header>
+      <div class="fd-control-groups"></div>
+    </section>
+    <section id="fd-navigation" class="fd-panel-view" data-view="navigation" role="tabpanel" hidden aria-labelledby="fd-navigation-heading">
+      <header><h2 id="fd-navigation-heading">Navigation</h2><button type="button" data-close aria-label="Close the side panel">×</button></header>
+      <label class="fd-panel-option"><input type="checkbox" name="paragraphs">Show paragraphs</label>
+      <p class="fd-panel-empty">Headings and paragraphs appear here as you write.</p><div class="fd-nav-tree" role="tree" aria-label="Document outline"></div>
+    </section>
+    <section id="fd-comments" class="fd-panel-view" data-view="comments" role="tabpanel" hidden aria-labelledby="fd-comments-heading">
+      <header><h2 id="fd-comments-heading">Comments <output></output></h2><button type="button" data-close aria-label="Close the side panel">×</button></header>
+      <p class="fd-comments-empty">No comments in this document.</p><ol></ol>
+    </section>
+    <section id="fd-footnotes-view" class="fd-panel-view fd-notes-view" data-view="footnotes" data-kind="footnote" role="tabpanel" hidden aria-labelledby="fd-footnotes-heading">
+      <header><h2 id="fd-footnotes-heading">Footnotes <output></output></h2><button type="button" data-close aria-label="Close the side panel">×</button></header>
+      <p class="fd-panel-empty">No footnotes in this document.</p><ol></ol>
+    </section>
+    <section id="fd-endnotes-view" class="fd-panel-view fd-notes-view" data-view="endnotes" data-kind="endnote" role="tabpanel" hidden aria-labelledby="fd-endnotes-heading">
+      <header><h2 id="fd-endnotes-heading">Endnotes <output></output></h2><button type="button" data-close aria-label="Close the side panel">×</button></header>
+      <p class="fd-panel-empty">No endnotes in this document.</p><ol></ol>
+    </section>
+  </aside></div>
+  <div id="fd-comment-bubble" popover="manual" role="dialog" aria-labelledby="fd-comment-heading">
+    <h2 id="fd-comment-heading">Comment</h2><p class="fd-comment-byline" hidden></p><blockquote></blockquote>
+    <textarea rows="3" aria-label="Comment text" spellcheck="true"></textarea>
+    <div class="fd-comment-actions"><button type="button" data-delete>Delete</button><button type="button" data-done>Done</button></div>
+  </div>
+  <div id="statusbar"><span id="fd-status-text">0 words</span><span aria-hidden="true"> | </span><button class="fd-zoom" id="fd-zoom-down" type="button" title="Zoom out by 10%" aria-label="Zoom out by 10%"></button><button class="fd-zoom" id="fd-zoom-reset" type="button" title="Reset zoom to 100% (Ctrl+0)" aria-label="Zoom 100%. Reset zoom to 100%.">100%</button><button class="fd-zoom" id="fd-zoom-up" type="button" title="Zoom in by 10%" aria-label="Zoom in by 10%"></button><span aria-hidden="true"> | </span><span id="fd-file-location" aria-label="Document path">Untitled</span><button id="fd-toolbar-toggle" class="fd-zoom" type="button" aria-pressed="true" title="Hide the toolbar" aria-label="Hide the toolbar"><svg width="16" height="16" aria-hidden="true" focusable="false"><use href="#fd-icon-panel_top_contract" fill="currentColor"/></svg></button></div>
+  <div id="fd-note-panel" popover="manual" role="dialog" aria-labelledby="fd-note-heading">
+    <header><h2 id="fd-note-heading">Endnote</h2><button type="button" data-note-done>Done</button></header>
+    <div class="fd-note-tools"></div><div class="fd-endnote-text"></div>
+  </div>
+  <dialog id="fd-settings" class="fd-dialog fd-preferences" aria-labelledby="fd-settings-title">
+    <header class="fd-preference-head"><h2 id="fd-settings-title">Settings</h2>
+      <div class="fd-tabs" role="tablist" aria-label="Settings pages">
+        <button type="button" role="tab" id="fd-settings-tab-general" data-tab="general" aria-controls="fd-settings-general">General</button>
+        <button type="button" role="tab" id="fd-settings-tab-appearance" data-tab="appearance" aria-controls="fd-settings-appearance">Appearance</button>
+        <button type="button" role="tab" id="fd-settings-tab-files" data-tab="files" aria-controls="fd-settings-files">Files</button>
+        <button type="button" role="tab" id="fd-settings-tab-spelling" data-tab="spelling" aria-controls="fd-settings-spelling">Spelling</button>
+      </div>
+    </header>
+    <div class="fd-preference-body">
+      <div id="fd-settings-general" role="tabpanel" aria-labelledby="fd-settings-tab-general">
+        <fieldset><legend>When 1st Draft starts</legend>
+          <label><input type="radio" name="startup" value="restore">Restore the previous session</label>
+          <label><input type="radio" name="startup" value="new">Start a new session</label>
+        </fieldset>
+        <fieldset><legend>Styles for new documents</legend>
+          <label><input type="radio" name="styleSource" value="default">Default (Body Text, Heading 1 to 4, Block Quote and Code Block)</label>
+          <label><input type="radio" name="styleSource" value="file">Load a style file on startup</label>
+          <div class="fd-style-file"><button type="button" data-choose-style>Choose .1stS file…</button><output data-style-file></output></div>
+        </fieldset>
+        <fieldset><legend>Fonts in the font menu</legend>
+          <label><input type="radio" name="fontSource" value="portable">Use the Fonts folder beside the executable</label>
+          <label><input type="radio" name="fontSource" value="installed">Use installed Windows fonts</label>
+          <label><input type="radio" name="fontSource" value="builtin">Use only the built-in fonts (serif, sans serif and monospace)</label>
+        </fieldset>
+      </div>
+      <div id="fd-settings-appearance" role="tabpanel" aria-labelledby="fd-settings-tab-appearance" hidden>
+        <fieldset><legend>Toolbar</legend>
+          <label><input type="radio" name="toolbarLocation" value="top">Top</label>
+          <label><input type="radio" name="toolbarLocation" value="bottom">Bottom, just above the status bar</label>
+          <label><input type="radio" name="toolbarLocation" value="off">Off</label>
+          <small>The button at the right end of the status bar also hides and shows the toolbar.</small>
+          <div class="fd-style-file"><button type="button" id="fd-customize-toolbar">Customize Toolbar…</button></div>
+        </fieldset>
+        <fieldset class="fd-panel-text"><legend>Side panel text</legend>
+          <div role="radiogroup" aria-label="Side panel text size"><div class="fd-column-head">Size</div>
+            <label><input type="radio" name="panelText" value="small">Small</label>
+            <label><input type="radio" name="panelText" value="larger">Larger</label></div>
+          <div role="radiogroup" aria-label="Side panel typeface"><div class="fd-column-head">Typeface</div>
+            <label><input type="radio" name="panelFont" value="sans">Sans serif</label>
+            <label><input type="radio" name="panelFont" value="serif">Serif</label></div>
+        </fieldset>
+      </div>
+      <div id="fd-settings-files" role="tabpanel" aria-labelledby="fd-settings-tab-files" hidden>
+        <fieldset class="fd-snapshots"><legend>Snapshots</legend>
+          <label><input type="checkbox" name="snapshots">Save dated snapshots in the Backup folder</label>
+          <label>Save a snapshot every <input type="number" name="snapshotHours" min="1" max="99" step="1" required> hours</label>
+          <label>Keep snapshots for <input type="number" name="snapshotDays" min="1" max="99" step="1" required> days</label>
+          <small>Only drafts that changed are copied. Use File → Open Snapshot… to compare or restore an earlier draft.</small>
+        </fieldset>
+        <fieldset><legend>Documents from other programs</legend>
+          <label><input type="checkbox" name="importNotice">Explain what is kept when opening a Writer, Word or Rich Text document</label>
+        </fieldset>
+        <fieldset><legend>Printing</legend>
+          <label><input type="checkbox" name="removePrintPageNumbers">Remove page numbers when printing</label>
+        </fieldset>
+      </div>
+      <div id="fd-settings-spelling" role="tabpanel" aria-labelledby="fd-settings-tab-spelling" hidden>
+        <fieldset class="fd-ignored"><legend>Ignored words</legend>
+          <small id="fd-ignored-hint">The spelling checker leaves these words alone in every document. Ignore on a marked word adds it here. Delete a line to have that word checked again, or type a word on a line of its own.</small>
+          <textarea name="ignoredWords" rows="9" spellcheck="false" aria-label="Ignored words, one on each line" aria-describedby="fd-ignored-hint"></textarea>
+        </fieldset>
+      </div>
+    </div><p class="fd-pref-status" role="status"></p>
+    <footer class="fd-actions"><button type="button" data-cancel>Cancel</button><button type="button" class="fd-primary" data-apply>OK</button></footer>
+  </dialog>
+  <dialog id="fd-note-numbering" class="fd-dialog fd-numbering" aria-labelledby="fd-numbering-title">
+    <header class="fd-preference-head"><h2 id="fd-numbering-title">Note Numbering</h2></header>
+    <div class="fd-preference-body">
+      <fieldset><legend>In this document</legend>
+        <label>Footnotes <select name="footnoteFormat"><option value="1">1, 2, 3…</option><option value="a">a, b, c…</option><option value="i">i, ii, iii, iv…</option></select></label>
+        <label>Endnotes <select name="endnoteFormat"><option value="1">1, 2, 3…</option><option value="a">a, b, c…</option><option value="i">i, ii, iii, iv…</option></select></label>
+        <small>A change also becomes the numbering of new documents.</small>
+      </fieldset>
+    </div><p class="fd-pref-status" role="status"></p>
+    <footer class="fd-actions"><button type="button" data-cancel>Cancel</button><button type="button" class="fd-primary" data-apply>OK</button></footer>
+  </dialog>
+  <dialog id="fd-help" class="fd-dialog fd-help" aria-labelledby="fd-help-title">
+    <header class="fd-preference-head"><h2 id="fd-help-title">Help</h2>
+      <div class="fd-tabs" role="tablist" aria-label="Help pages">
+        <button type="button" role="tab" id="fd-help-tab-guide" data-tab="guide" aria-controls="fd-help-guide">User Guide</button>
+        <button type="button" role="tab" id="fd-help-tab-shortcuts" data-tab="shortcuts" aria-controls="fd-help-shortcuts">Keyboard Shortcuts</button>
+        <button type="button" role="tab" id="fd-help-tab-licenses" data-tab="licenses" aria-controls="fd-help-licenses">License Notices</button>
+      </div>
+    </header>
+    <div class="fd-help-body">
+      <div id="fd-help-guide" class="fd-help-page" role="tabpanel" aria-labelledby="fd-help-tab-guide" tabindex="0"></div>
+      <div id="fd-help-shortcuts" class="fd-help-page" role="tabpanel" aria-labelledby="fd-help-tab-shortcuts" tabindex="0" hidden></div>
+      <div id="fd-help-licenses" class="fd-help-page" role="tabpanel" aria-labelledby="fd-help-tab-licenses" tabindex="0" hidden><pre></pre></div>
+    </div>
+    <footer class="fd-actions"><span class="fd-help-version">1st Draft</span><button type="button" class="fd-primary" data-close>Close</button></footer>
+  </dialog>
+  <dialog id="fd-theme-editor" class="fd-dialog fd-theme-editor" aria-labelledby="fd-theme-title">
+    <header class="fd-preference-head"><h2 id="fd-theme-title">Customize Theme</h2>
+      <div class="fd-theme-modes" role="group" aria-label="Palette to edit"><button type="button" data-mode="light">Light palette</button><button type="button" data-mode="dark">Dark palette</button></div>
+    </header>
+    <div class="fd-theme-tools"><select aria-label="Color group"></select><input type="search" aria-label="Find a color" placeholder="Find a color…"></div>
+    <div class="fd-menu-preview" hidden role="img" aria-label="Menu preview with a highlighted Open command, a divider and a disabled command">
+      <div class="fd-preview-title">Untitled — 1st Draft<span class="fd-preview-buttons" aria-hidden="true">− □ ×</span></div>
+      <div class="fd-menu-strip"><span class="fd-menu-name">File</span><span class="fd-menu-name">Edit</span></div>
+      <div class="fd-preview-list"><div class="fd-menu-command" data-current><span class="fd-command-label">Open…</span><span class="fd-command-shortcut">Ctrl+O</span></div>
+        <div class="fd-preview-rule"></div><div class="fd-menu-command" aria-disabled="true"><span class="fd-command-label">No recent files</span></div></div>
+    </div>
+    <div class="fd-theme-rows"></div><p class="fd-pref-status" role="status"></p>
+    <footer class="fd-actions fd-theme-actions"><div><button type="button" data-load>Load…</button><button type="button" data-save>Save As…</button><button type="button" data-reset>Reset palette</button></div>
+      <div><button type="button" data-cancel>Cancel</button><button type="button" class="fd-primary" data-apply>OK</button></div></footer>
+  </dialog>
+  <dialog id="fd-close-dialog" class="fd-dialog fd-prompt" role="alertdialog" aria-labelledby="fd-close-title" aria-describedby="fd-close-detail">
+    <div class="fd-prompt-content">
+      <div class="fd-app-name"><img src="icon.png" width="23" height="23" alt="">1st Draft</div>
+      <h2 id="fd-close-title">Save changes?</h2>
+      <p id="fd-close-detail">Closing without saving will discard your latest edits.</p>
+    </div>
+    <div class="fd-actions">
+      <button type="button" class="fd-primary" data-choice="save" autofocus>Save</button>
+      <button type="button" data-choice="keep" hidden>Keep draft</button>
+      <button type="button" data-choice="discard">Don’t save</button>
+      <button type="button" data-choice="cancel">Cancel</button>
+    </div>
+  </dialog>
+  <dialog id="fd-update-style" class="fd-dialog fd-prompt" role="alertdialog" aria-labelledby="fd-update-style-title" aria-describedby="fd-update-style-detail">
+    <div class="fd-prompt-content">
+      <div class="fd-app-name"><img src="icon.png" width="23" height="23" alt="">1st Draft</div>
+      <h2 id="fd-update-style-title">Update style?</h2>
+      <p id="fd-update-style-detail"></p>
+    </div>
+    <div class="fd-actions">
+      <button type="button" class="fd-primary" data-choice="update">Update</button>
+      <button type="button" data-choice="cancel" autofocus>Cancel</button>
+    </div>
+  </dialog>
+  <dialog id="fd-notice" class="fd-dialog fd-prompt" role="alertdialog" aria-labelledby="fd-notice-title" aria-describedby="fd-notice-detail">
+    <div class="fd-prompt-content">
+      <div class="fd-app-name"><img src="icon.png" width="23" height="23" alt="">1st Draft</div>
+      <h2 id="fd-notice-title"></h2><p id="fd-notice-detail"></p>
+      <label class="fd-notice-optout" hidden><input type="checkbox">Don't show this again</label>
+    </div>
+    <div class="fd-actions"><button type="button" class="fd-primary" autofocus>OK</button></div>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

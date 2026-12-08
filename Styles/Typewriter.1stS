@@ -1,0 +1,159 @@
+{
+  "version": 3,
+  "styles": {
+    "body": {
+      "name": "Body Text",
+      "kind": "paragraph",
+      "role": "paragraph",
+      "props": {
+        "fontFamily": "monospace",
+        "fontSizePt": 12,
+        "spaceBeforeEm": 0,
+        "spaceAfterEm": 0,
+        "firstLineEm": 3,
+        "lineHeight": 2
+      }
+    },
+    "title": {
+      "name": "Title",
+      "kind": "paragraph",
+      "role": "paragraph",
+      "props": {
+        "bold": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 20,
+        "spaceAfterEm": 0.45,
+        "lineHeight": 1.25,
+        "align": "center"
+      }
+    },
+    "subtitle": {
+      "name": "Subtitle",
+      "kind": "paragraph",
+      "role": "paragraph",
+      "props": {
+        "fontFamily": "monospace",
+        "fontSizePt": 14,
+        "spaceAfterEm": 1.2,
+        "lineHeight": 1.4,
+        "align": "center"
+      }
+    },
+    "h1": {
+      "name": "Heading 1",
+      "kind": "paragraph",
+      "role": "h1",
+      "props": {
+        "underline": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 15,
+        "spaceBeforeEm": 1.25,
+        "spaceAfterEm": 0.55,
+        "lineHeight": 1.4,
+        "align": "center"
+      }
+    },
+    "h2": {
+      "name": "Heading 2",
+      "kind": "paragraph",
+      "role": "h2",
+      "props": {
+        "bold": true,
+        "underline": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 14,
+        "spaceBeforeEm": 1,
+        "spaceAfterEm": 0.35,
+        "lineHeight": 1.4
+      }
+    },
+    "h3": {
+      "name": "Heading 3",
+      "kind": "paragraph",
+      "role": "h3",
+      "props": {
+        "bold": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 13,
+        "spaceBeforeEm": 0.9,
+        "spaceAfterEm": 0.3,
+        "lineHeight": 1.4
+      }
+    },
+    "h4": {
+      "name": "Heading 4",
+      "kind": "paragraph",
+      "role": "h4",
+      "props": {
+        "underline": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 12,
+        "spaceBeforeEm": 0.8,
+        "spaceAfterEm": 0.3,
+        "lineHeight": 1.4
+      }
+    },
+    "h5": {
+      "name": "Heading 5",
+      "kind": "paragraph",
+      "role": "h5",
+      "props": {
+        "bold": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 12,
+        "spaceBeforeEm": 0.7,
+        "spaceAfterEm": 0.2,
+        "indentEm": 3,
+        "lineHeight": 1.4
+      }
+    },
+    "h6": {
+      "name": "Heading 6",
+      "kind": "paragraph",
+      "role": "h6",
+      "props": {
+        "underline": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 12,
+        "spaceBeforeEm": 0.7,
+        "spaceAfterEm": 0.2,
+        "indentEm": 3,
+        "lineHeight": 1.4
+      }
+    },
+    "blockQuote": {
+      "name": "Block Quote",
+      "kind": "paragraph",
+      "role": "quote",
+      "props": {
+        "fontFamily": "monospace",
+        "fontSizePt": 12,
+        "spaceBeforeEm": 0.75,
+        "spaceAfterEm": 0.75,
+        "indentEm": 3,
+        "rightIndentEm": 3,
+        "lineHeight": 1.4
+      }
+    },
+    "underlinedEmphasis": {
+      "name": "Underlined Emphasis",
+      "kind": "character",
+      "role": "paragraph",
+      "props": {
+        "underline": true,
+        "fontFamily": "monospace",
+        "fontSizePt": 12
+      },
+      "follow": true
+    }
+  },
+  "defaults": {
+    "h1": "h1",
+    "h2": "h2",
+    "h3": "h3",
+    "h4": "h4",
+    "h5": "h5",
+    "h6": "h6",
+    "quote": "blockQuote"
+  }
+}

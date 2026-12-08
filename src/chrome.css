@@ -1,0 +1,524 @@
+:root {
+  color-scheme: only light;
+  --fd-control: light-dark(white, #303738);
+  --fd-on-accent: light-dark(white, #18221d);
+  --fd-focus: light-dark(#236b50, #91d8b0);
+  --fd-accent: light-dark(#246348, #95d9b2);
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; background: #202426; color: #e4ece7; }
+  body { background: #202426; }
+  .stilo-content mark, .fd-endnote-text mark { color: inherit; background-color: #665321; }
+  :is(#toolbar, .fd-dialog) :is(.stilo-color-picker__apply, .stilo-link-popover__button--primary, .stilo-image-dialog__button--primary) { color: var(--fd-on-accent); }
+  #editor-scroll sup[data-fd-note] a, #editor-scroll .fd-note-actions a { color: #96dcba; }
+  #editor-scroll > .fd-endnotes { border-top-color: #53605a; }
+}
+@media print {
+  :root { color-scheme: only light; background: white; color: black; }
+}
+
+#statusbar {
+  flex: none; display: flex; align-items: center; gap: 6px; padding: 2px 10px;
+  border-top: 1px solid light-dark(#ddd, #41494a);
+  font: 12px system-ui, sans-serif; color: light-dark(#555, #c4cdca);
+  background: light-dark(#fafafa, #262c2e); user-select: none;
+}
+#statusbar > [aria-hidden] { color: light-dark(#a1a6a3, #7b8882); }
+.fd-zoom {
+  min-width: 24px; min-height: 21px; padding: 1px 5px; border: 1px solid light-dark(#c9d1cb, #53615a);
+  border-radius: 4px; font: inherit; font-variant-numeric: tabular-nums;
+  color: inherit; background: var(--fd-control); cursor: pointer;
+}
+.fd-zoom:hover { color: light-dark(#174d34, #bceaca); background: light-dark(#eaf2ed, #35423c); }
+.fd-zoom:focus-visible { outline: 2px solid var(--fd-focus); outline-offset: 1px; }
+
+/* The editor chrome stays in CSS pixels. Document zoom applies to the
+   editable surface alone, and Windows display scaling applies to both. */
+.fd-symbol-bank { position: absolute; pointer-events: none; }
+#toolbar {
+  --stilo-icon-size: 20px;
+  --stilo-button-size: 30px;
+  --stilo-color-text: light-dark(#283c35, #dde7e2);
+  --stilo-color-active: light-dark(#dcece3, #354d42);
+  --stilo-color-hover: light-dark(#eaf1ed, #34423c);
+  --stilo-color-focus: var(--fd-focus);
+  --stilo-color-ring: light-dark(rgb(35 107 80 / 35%), rgb(145 216 176 / 45%));
+}
+#toolbar[data-icon-size="small"] { --stilo-icon-size: 16px; --stilo-button-size: 26px; }
+#toolbar[data-icon-size="large"] { --stilo-icon-size: 24px; --stilo-button-size: 36px; }
+#toolbar .stilo-toolbar__button[aria-pressed="true"] .stilo-icon { color: light-dark(#185c42, #a6e9bf); }
+#toolbar :focus-visible { outline: 2px solid var(--fd-focus); outline-offset: -2px; }
+#toolbar .stilo-font-size { position: relative; }
+/* Find and Replace has a strip of its own under the toolbar while it is open
+   (3.11.0). It used to float over the top of the text, where it covered a
+   match in the first lines of a document. Beside its count it says how many
+   matches are in the notes and comments, which Find does not look through. */
+#toolbar { display: flex; flex-direction: column; }
+#toolbar .stilo-find-bar { position: static; align-self: flex-start; margin: 2px 8px 6px; border: 1px solid light-dark(#cbd6ce, #56635d);
+  box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
+.fd-find-elsewhere { flex: none; font-size: 12px; white-space: nowrap; color: light-dark(#59636e, #b8c4bd); cursor: help; }
+.fd-find-elsewhere[hidden] { display: none; }
+#toolbar .stilo-font-size [hidden] { display: none; }
+#toolbar .stilo-font-size__input { width: 49px; padding: 0 14px 0 4px; }
+#toolbar .stilo-font-size::after, .fd-chevron {
+  width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.3px 1.3px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+#toolbar .stilo-font-size::after { content: ''; position: absolute; right: 6px; pointer-events: none; }
+
+.fd-dialog {
+  --stilo-color-focus: var(--fd-accent);
+  --stilo-color-ring: light-dark(rgb(36 99 72 / 35%), rgb(145 216 176 / 45%));
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+  margin: auto; padding: 0;
+  border: 1px solid light-dark(#cbd6ce, #56635d); border-radius: 10px;
+  background: light-dark(#fff, #292f31); color: light-dark(#25372e, #e4ece7);
+  box-shadow: 0 14px 52px rgb(25 48 35 / 22%);
+  font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+.fd-dialog::backdrop { background: light-dark(rgb(26 39 32 / 28%), rgb(0 0 0 / 57%)); }
+.fd-dialog [hidden] { display: none !important; }
+.fd-dialog h2 { margin: 0; color: light-dark(#20362a, #edf4f0); font-size: 20px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.fd-dialog button, .fd-dialog input, .fd-dialog select { font: inherit; }
+.fd-dialog :focus-visible { outline: 2px solid var(--fd-accent); outline-offset: 2px; }
+.fd-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 12px 18px; border-top: 1px solid light-dark(#dee6e0, #414b46); background: light-dark(#f6f8f5, #252b2b);
+}
+.fd-actions button, .fd-color-trigger {
+  min-height: 30px; border: 1px solid light-dark(#bfcbc2, #58675f); border-radius: 5px; padding: 4px 12px;
+  background: var(--fd-control); color: light-dark(#293d31, #e1e9e4); cursor: pointer;
+}
+.fd-actions button:hover, .fd-color-trigger:hover { background: light-dark(#edf3ed, #35423c); }
+.fd-actions .fd-primary { background: var(--fd-accent); border-color: var(--fd-accent); color: var(--fd-on-accent); font-weight: 600; }
+.fd-actions .fd-primary:hover { background: light-dark(#194c36, #b0e8c5); }
+.fd-prompt { width: 422px; }
+.fd-prompt-content { padding: 20px 22px 18px; }
+.fd-app-name { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; color: light-dark(#4e6555, #b3c4b9); font-weight: 600; }
+.fd-prompt p { margin: 7px 0 0; color: light-dark(#516259, #c3cfc7); overflow-wrap: anywhere; white-space: pre-line; }
+.fd-notice-optout { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.fd-notice-optout[hidden] { display: none; }
+.fd-prompt button { min-width: 77px; }
+.fd-styles { width: 554px; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+.fd-styles[open] { display: flex; flex-direction: column; overflow: hidden; }
+.fd-styles-head { flex: none; padding: 15px 20px 13px; background: light-dark(#f5f8f5, #242b2a); border-bottom: 1px solid light-dark(#d8e2db, #414b46); }
+.fd-styles-head h2 { margin-bottom: 10px; }
+.fd-paragraph-style { margin: -4px 0 0; color: light-dark(#52665a, #b5c5bb); font-size: 12.5px; }
+.fd-paragraph { width: 520px; }
+.fd-style-list-actions { display: flex; align-items: stretch; gap: 6px; }
+.fd-style-list-actions select { flex: 1; min-width: 0; }
+.fd-style-list-actions button { padding: 4px 12px; color: light-dark(#294332, #dce8e0); border: 1px solid light-dark(#bfcac2, #58675f); border-radius: 5px; background: var(--fd-control); cursor: pointer; }
+.fd-style-list-actions button:hover:enabled { background: light-dark(#eaf2ec, #35423c); }
+.fd-style-list-actions button:disabled { opacity: .45; cursor: default; }
+#fd-style-form { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 20px 16px; }
+.fd-style-group { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+.fd-style-group legend { box-sizing: border-box; float: left; width: 100%; margin-bottom: 8px; padding: 0 0 4px; border-bottom: 1px solid light-dark(#dce4de, #414b46); color: light-dark(#2e6148, #a7dcb9); font-size: 13px; font-weight: 650; }
+.fd-style-group legend + * { clear: both; }
+.fd-style-row { display: grid; gap: 6px 12px; }
+.fd-style-row + .fd-style-row { margin-top: 7px; }
+.fd-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.fd-font-row { grid-template-columns: minmax(0, 2.2fr) minmax(75px,1fr); }
+.fd-triple { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.fd-field { display: grid; align-content: start; gap: 3px; min-width: 0; color: light-dark(#405347, #c6d3cb); }
+.fd-field > span { font-weight: 550; font-size: 12px; }
+.fd-field input, .fd-field select, .fd-styles-head select {
+  box-sizing: border-box; width: 100%; min-height: 30px; padding: 3px 8px;
+  border: 1px solid light-dark(#b9c6bd, #58675f); border-radius: 5px; color: light-dark(#25372e, #e4ece7); background: var(--fd-control);
+}
+.fd-field input::placeholder { color: light-dark(#627267, #a5b5aa); }
+.fd-style-row.fd-style-toggles { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 9px; }
+.fd-style-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+#fd-style-form > .fd-style-toggle { margin-top: 6px; }
+.fd-style-toggle input { width: 15px; height: 15px; margin: 0; accent-color: var(--fd-accent); }
+.fd-font-select, .fd-font-select::picker(select) { appearance: base-select; }
+.fd-font-select::picker(select) {
+  box-sizing: border-box; max-block-size: min(288px, calc(100dvh - 20px)); padding: 0;
+  overflow-y: auto; overscroll-behavior: contain; border: 1px solid light-dark(#a5b6a9, #67776d); border-radius: 5px;
+  background: var(--fd-control); color: light-dark(#25372e, #e4ece7); font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 5px 18px rgb(25 48 35 / 17%);
+}
+.fd-font-select option { box-sizing: border-box; block-size: 26px; padding: 3px 8px; white-space: nowrap; }
+.fd-font-select option:checked { color: light-dark(#174d34, #bceaca); background: light-dark(#dfede3, #324a3b); }
+.fd-font-select option:hover, .fd-font-select option:focus { background: light-dark(#eaf2ed, #35423c); }
+.fd-style-empty { margin: 10px 0; color: light-dark(#43584a, #c2cfc6); }
+/* 1.0.0: a character style that follows its paragraph. */
+.fd-follow-row { gap: 4px; }
+.fd-style-hint { margin: 0 0 3px; color: light-dark(#52665a, #b5c5bb); font-size: 12px; line-height: 1.35; }
+.fd-field :is(input, select):disabled { opacity: .6; cursor: default; }
+.fd-palette .stilo-color-picker__actions button[hidden] { display: none; }
+.fd-color-fields { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 10px; }
+.fd-color-trigger { display: flex; align-items: center; gap: 6px; padding: 3px 7px; min-width: 0; }
+.fd-color-trigger i { width: 15px; height: 15px; border: 1px solid light-dark(#829587, #83978a); border-radius: 3px; flex: none; }
+.fd-color-trigger i.fd-no-color { background: linear-gradient(135deg, white 45%, #aa5b56 48%, #aa5b56 52%, white 55%); }
+.fd-color-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-chevron { margin-left: auto; margin-right: 3px; flex: none; }
+.fd-palette { width: max-content; max-width: 100%; margin-top: 10px; padding: 8px; border: 1px solid light-dark(#c5d0c9, #56635d); border-radius: 6px; background: light-dark(#f5f8f5, #242b2a); }
+.fd-palette .stilo-color-picker__custom { max-width: 205px; }
+.fd-palette .stilo-color-picker__value[aria-invalid="true"] { border-color: light-dark(#ae3232, #ffa0a6); }
+.fd-style-actions { flex: none; justify-content: space-between; gap: 7px 12px; padding: 10px 20px; }
+.fd-style-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.fd-style-buttons:last-child { margin-left: auto; }
+.fd-style-actions .fd-primary { min-width: 55px; }
+#fd-styles-io-status { flex-basis: 100%; color: light-dark(#52665a, #b5c5bb); }
+#fd-styles-io-status:empty { display: none; }
+@media (max-width: 510px) {
+  .fd-styles-head, #fd-style-form { padding-left: 13px; padding-right: 13px; }
+  .fd-style-actions { padding: 8px 12px; }
+  .fd-style-actions button { padding: 3px 8px; }
+}
+@media print {
+  .fd-dialog, .fd-dialog::backdrop, .fd-symbol-bank { display: none !important; }
+}
+
+#editor-scroll.fd-has-notes #editor { min-height: 0; }
+#editor-scroll > .fd-endnotes { margin: 1em .125in .125in; }
+.fd-endnotes[hidden] { display: none; }
+.fd-note-actions button { font: inherit; color: light-dark(#235c43, #a6dbb8); border: 1px solid light-dark(#b9c9bf, #58675f); border-radius: 4px; background: var(--fd-control); padding: 2px 8px; cursor: pointer; }
+.fd-endnotes li:focus-visible { outline: 2px solid #83aa91; outline-offset: 2px; }
+#fd-note-panel {
+  --fd-note-accent: light-dark(#683d95, #d4acf8);
+  inset: auto; position: fixed; margin: 0; width: min(365px, calc(100vw - 18px));
+  max-height: min(440px, calc(100vh - 24px)); overflow: auto; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--fd-note-accent) 42%, var(--fd-control)); border-radius: 8px; background: var(--fd-control); color: inherit;
+  padding: 10px 12px; box-shadow: 0 5px 25px rgb(33 31 36 / 20%);
+}
+#fd-note-panel[data-note-kind="footnote"] { --fd-note-accent: light-dark(#a32f3b, #ffa4aa); }
+#fd-note-panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; color: var(--fd-note-accent); }
+#fd-note-panel h2 { font: 600 15px/1.3 system-ui, sans-serif; margin: 0; }
+#fd-note-panel [data-note-done] { padding: 4px 12px; border: 0; border-radius: 4px; background: var(--fd-note-accent); color: var(--fd-on-accent); cursor: pointer; }
+#fd-note-panel button:focus-visible { outline: 2px solid var(--fd-note-accent); outline-offset: 1px; }
+#fd-note-panel .fd-endnote-text { border: 1px solid color-mix(in srgb, var(--fd-note-accent) 23%, var(--fd-control)); border-radius: 3px; margin-top: 5px; }
+#fd-note-panel .ProseMirror { min-height: 55px; padding: 5px 7px; }
+#fd-note-panel .fd-note-tools { --stilo-button-size: 26px; --stilo-icon-size: 16px; }
+@media print {
+  #fd-note-panel, #fd-note-panel::backdrop { display: none !important; }
+  #editor-scroll > .fd-endnotes { zoom: 1 !important; }
+}
+#fd-document-area { display:flex; flex:1; min-height:0; }
+#editor-scroll { min-width:0; }
+#fd-comments, #fd-comment-bubble { box-sizing:border-box; color:light-dark(#24382c, #e4ece7); background:light-dark(#fff, #292f31); font:13px/1.45 "Segoe UI",system-ui,sans-serif; }
+#fd-comments, #fd-comment-bubble.fd-docked { font:inherit; }
+#fd-comments { padding:0 14px 14px; background:light-dark(#f7f9f6, #252b2b); }
+#fd-comments[hidden],#fd-comments [hidden],#fd-comment-bubble [hidden] { display:none; }
+#fd-comments header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#fd-comments h2 { margin:0; font-size:1.23em; font-weight:650; }
+#fd-comment-bubble h2 { margin:0; font-size:16px; font-weight:650; }
+#fd-comment-bubble h2 { color: var(--fd-accent); }
+#fd-comments output { font-size:.75em; color:light-dark(#5f7163, #b3c4b9); }
+#fd-comment-bubble textarea { box-sizing:border-box; width:100%; padding:6px 8px; border:1px solid light-dark(#adbcaf, #64756a); border-radius:5px; background:var(--fd-control); font:inherit; color:inherit; }
+#fd-comments button,#fd-comment-bubble button { font:inherit; color:inherit; background:var(--fd-control); border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; cursor:pointer; padding:4px 10px; }
+#fd-comments ol { list-style:none; padding:0; margin:0; }
+#fd-comments li { margin:4px 0 7px; }
+#fd-comments li button { width:100%; text-align:left; padding:8px 10px; }
+#fd-comments li small,#fd-comments li span { display:block; overflow-wrap:anywhere; white-space:pre-wrap; }
+#fd-comments li small { color:light-dark(#536759, #b5c5bb); }
+#fd-comments li span { margin:3px 0; }
+#fd-comment-bubble { inset:auto; position:fixed; margin:0; padding:12px 14px; width:min(315px,calc(100vw - 16px)); max-height:calc(100dvh - 18px); overflow:auto; scrollbar-width:none; border:1px solid light-dark(#afc1b3, #5a6c60); border-radius:8px; box-shadow:0 6px 28px #203d2f35; }
+#fd-comment-bubble blockquote { margin:6px 0 9px; padding-left:7px; border-left:2px solid light-dark(#91af98, #759982); color:light-dark(#506856, #c1cfc5); overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; }
+/* The comment box grows with its text instead of showing scroll bars. */
+#fd-comment-bubble textarea { resize:none; min-height:60px; max-height:50vh; field-sizing:content; scrollbar-width:none; }
+#fd-comment-bubble .fd-comment-byline { margin:3px 0 6px; font-size:.92em; color:light-dark(#536759, #b5c5bb); }
+#fd-comments :focus-visible,#fd-comment-bubble :focus-visible { outline:2px solid var(--fd-focus); outline-offset:1px; }
+.fd-comment-actions { display:flex; gap:6px; margin-top:7px; }
+#fd-comment-bubble [data-done] { margin-left:auto; color:var(--fd-on-accent); background:var(--fd-accent); }
+.fd-comment-range { background-image:linear-gradient(#b28b32,#b28b32); background-repeat:repeat-x; background-size:100% 1.5px; background-position:0 100%; cursor:pointer; }
+.fd-comment-point { padding:0; border:0; background:transparent; color:light-dark(#896816, #e7c972); vertical-align:baseline; cursor:pointer; }
+.fd-comment-point svg { width:14px; height:14px; }
+@media print {
+  #fd-document-area { display:block; }
+  #fd-side-panel,#fd-panel-strip,#fd-comments,#fd-comment-bubble,.fd-comment-point { display:none!important; }
+  .fd-comment-range { background-image:none!important; background-color:transparent!important; }
+}
+
+#fd-zoom-reset { min-width: 6ch; }
+
+/* Show or hide the toolbar: the last control on the status bar. A hidden
+   toolbar still shows the Find and Replace bar while it is open. */
+#fd-toolbar-toggle { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; padding: 1px 4px; }
+#fd-toolbar-toggle svg { width: 16px; height: 16px; }
+#toolbar.fd-toolbar-hidden > .stilo-toolbar { display: none; }
+/* Find, Link and Image when the toolbar's layout leaves them out (3.7.0). */
+#toolbar .stilo-toolbar__group.fd-service { display: none; }
+/* A customized group wider than the window wraps inside itself too. */
+#toolbar > .stilo-toolbar:not(.stilo-toolbar--compact) > .stilo-toolbar__group { flex-wrap: wrap; min-width: 0; }
+#toolbar.fd-toolbar-hidden:not(:has(> .stilo-find-bar:not([hidden]))) { display: none; }
+/* Settings → Toolbar location → Bottom: between the text and the status bar.
+   Its menus open upward on their own; the Find bar is moved up by hand. */
+body[data-toolbar-place="bottom"] #toolbar { order: 1; border-bottom: 0; border-top: 1px solid var(--fd-c-toolbar-divider, #ddd); }
+body[data-toolbar-place="bottom"] #statusbar { order: 2; }
+body[data-toolbar-place="bottom"] #toolbar .stilo-find-bar { order: -1; margin: 6px 8px 2px; }
+
+#fd-zoom-up::before, #fd-zoom-down::before {
+  content: ''; display: inline-block; vertical-align: middle; width: 0; height: 0;
+  border-inline: 4px solid transparent;
+}
+#fd-zoom-up::before { border-bottom: 5px solid currentColor; }
+#fd-zoom-down::before { border-top: 5px solid currentColor; }
+
+/* Collapsible headings (folding.js). The triangle sits in the margin to the
+   left of a top-level heading: shown on hover, and always while folded. It
+   keeps its size at any document zoom. Folded text is hidden on screen only;
+   print and PDF always show everything. */
+/* Headings keep the layout containment of other blocks (same spacing) but
+   not paint containment, so the triangle can show in the margin. */
+.ProseMirror > :is(h1,h2,h3,h4,h5,h6) { position: relative; content-visibility: visible; contain: layout style; }
+.ProseMirror > :is(h1,h2,h3,h4,h5,h6)::before {
+  content: ''; position: absolute; cursor: pointer; opacity: 0; transition: opacity 120ms;
+  left: calc(-12px / var(--fd-zoom, 1)); top: calc(0.5lh - 6px / var(--fd-zoom, 1));
+  width: calc(12px / var(--fd-zoom, 1)); height: calc(12px / var(--fd-zoom, 1));
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 3.5h9l-4.5 5.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ProseMirror > :is(h1,h2,h3,h4,h5,h6):hover::before { opacity: 0.6; }
+.ProseMirror > [data-fold="closed"]::before {
+  opacity: 0.85;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 1.5v9l5.5-4.5z'/%3E%3C/svg%3E");
+}
+@media screen { .ProseMirror > .fd-folded { display: none !important; } }
+@media print { .ProseMirror > :is(h1,h2,h3,h4,h5,h6)::before { display: none !important; } }
+
+/* The side panel (side-panel.js): a thin strip with a button opens and closes
+   it and, while it is open, drags to resize it. Icons across the top switch
+   views; a view with nothing in it is grayed out. */
+/* 3.5.10: the button is a solid triangle, larger and darker than the old
+   chevron, and fits inside the strip (the old 12 px chevron stuck out of the
+   9 px strip by 2 px, which gave the window a useless horizontal scroll bar
+   under the status bar). It points left to open and right to close. */
+#fd-panel-strip { flex:none; position:relative; width:12px; cursor:default; background:transparent; }
+#fd-panel-strip.fd-panel-open { cursor:col-resize; border-left:1px solid light-dark(#ccd8cf, #47564d); }
+#fd-panel-strip.fd-resizing { background:color-mix(in srgb, var(--fd-focus) 25%, transparent); }
+#fd-panel-toggle { position:absolute; top:50%; left:0; translate:0 -50%; width:12px; height:52px; padding:0; border:0; border-radius:4px;
+  display:flex; align-items:center; justify-content:center; color:inherit; background:transparent; opacity:0.75; cursor:pointer; }
+#fd-panel-toggle:hover, #fd-panel-toggle:focus-visible { opacity:1; background:light-dark(#e7eee9, #33403a); }
+#fd-panel-toggle:focus-visible { outline:2px solid var(--fd-focus); }
+#fd-panel-toggle svg { width:8px; height:14px; flex:none; }
+#fd-panel-toggle[aria-expanded="true"] svg { scale:-1 1; }
+/* Nothing in the window scrolls sideways; the text area scrolls on its own. */
+/* clip, not hidden: a menu opening below the window can't scroll it either (3.7.1). */
+@media screen { html, body { overflow:clip; } }
+#fd-side-panel { flex:none; box-sizing:border-box; display:flex; flex-direction:column; width:280px; min-width:200px; overflow:hidden;
+  color:light-dark(#24382c, #e4ece7); background:light-dark(#f7f9f6, #252b2b); font:var(--fd-panel-size)/1.45 var(--fd-panel-font); }
+/* Settings → Side panel: text size and typeface (3.5.5). Sizes inside the
+   panel are in em, so they follow the panel's own size. */
+:root { --fd-panel-size:13px; --fd-panel-font:"Segoe UI",system-ui,sans-serif; }
+:root[data-panel-text="larger"] { --fd-panel-size:16px; }
+:root[data-panel-font="serif"] { --fd-panel-font:Georgia,Cambria,"Times New Roman",serif; }
+#fd-side-panel[hidden], #fd-side-panel [hidden] { display:none !important; }
+.fd-panel-tabs { flex:none; display:flex; gap:2px; padding:6px 8px; border-bottom:1px solid light-dark(#dbe4dd, #3c4842); }
+.fd-panel-tabs button { flex:1; display:flex; align-items:center; justify-content:center; height:30px; padding:0; border:0; border-radius:5px;
+  color:inherit; background:transparent; cursor:pointer; }
+.fd-panel-tabs button svg { width:18px; height:18px; }
+.fd-panel-tabs button:hover { background:light-dark(#e7eee9, #33403a); }
+.fd-panel-tabs button[aria-selected="true"] { background:light-dark(#dde9e1, #3a4a42); color:var(--fd-accent); box-shadow:inset 0 -2px 0 var(--fd-accent); }
+.fd-panel-tabs button[data-empty] { opacity:0.35; cursor:default; }
+.fd-panel-tabs button[data-empty]:hover { background:transparent; }
+.fd-panel-tabs button:focus-visible { outline:2px solid var(--fd-focus); outline-offset:-2px; }
+.fd-panel-view { flex:1; min-height:0; overflow:auto; padding:0 14px 14px; }
+.fd-panel-view > header { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin:0 -14px; padding:10px 14px 6px; background:inherit; }
+#fd-side-panel .fd-panel-view { background:inherit; }
+.fd-panel-view h2 { margin:0; font-size:1.23em; font-weight:650; }
+/* The Control Panel's heading also holds Dark Mode and Settings (3.11.0).
+   In a narrow panel the title gives way to them. */
+#fd-control > header h2 { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fd-control-program { flex:none; --stilo-button-size:26px; --stilo-icon-size:18px; }
+#fd-control .fd-control-program .stilo-toolbar { padding:0; }
+#fd-control .fd-control-program .stilo-toolbar__group { flex-wrap:nowrap; gap:2px; }
+.fd-panel-view h2 output { font-size:.75em; font-weight:400; color:light-dark(#5f7163, #b3c4b9); }
+.fd-panel-view button { font:inherit; color:inherit; }
+.fd-panel-view > header [data-close] { background:var(--fd-control); border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; cursor:pointer; padding:2px 9px; }
+.fd-panel-view :focus-visible { outline:2px solid var(--fd-focus); outline-offset:1px; }
+.fd-panel-empty { margin:6px 0; color:light-dark(#5f7163, #b3c4b9); }
+.fd-panel-option { display:flex; align-items:center; gap:6px; margin:2px 0 8px; font-size:.92em; }
+/* Comments linked between the panel and the text. */
+#fd-comments li small.fd-comment-where, #fd-comment-bubble .fd-comment-where { display:block; font-size:.85em; letter-spacing:.02em; opacity:.8; margin-bottom:2px; }
+#fd-comments li.fd-linked > button { outline:2px solid light-dark(#b28b32, #dbb85a); outline-offset:-1px; }
+#fd-comments li.fd-linked.fd-editing > button:not(:focus-visible) { outline:none; }
+.fd-comment-range.fd-comment-lit { background-color:light-dark(#f3e2b0, #5a4a1f); border-radius:2px; }
+.fd-comment-point.fd-comment-lit { background:light-dark(#f3e2b0, #5a4a1f); border-radius:3px; }
+/* Comments edited in their card. */
+#fd-comments li.fd-editing > button > span { display:none; }
+/* One box: the card's description above, the comment and its buttons below.
+   Its border is the box's own, one thin line all the way round in the color
+   of a linked or edited box, as a note edited in its card has (3.11.0). The
+   editor inside clips nothing, so the comment's focus outline is whole. */
+#fd-comments li.fd-editing { border:1px solid light-dark(#b28b32, #dbb85a); border-radius:8px; background:light-dark(#fff, #303738); }
+#fd-comments li.fd-editing > button { border:0; background:transparent; padding-bottom:4px; cursor:default; }
+#fd-comment-bubble.fd-docked { position:static; inset:auto; width:auto; max-height:none; margin:0; padding:0 10px 10px; border:0; border-radius:0; background:transparent; box-shadow:none; overflow:visible; }
+#fd-comment-bubble.fd-docked > h2, #fd-comment-bubble.fd-docked > blockquote { display:none; }
+/* Footnotes and endnotes, each editable in its card. */
+.fd-notes-view ol { list-style:none; margin:0; padding:0; }
+.fd-notes-view li { margin:4px 0 7px; }
+.fd-notes-view li > button { display:flex; gap:8px; width:100%; text-align:left; padding:8px 10px; cursor:pointer;
+  background:light-dark(#fff, #2d3436); border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; }
+.fd-notes-view li > button:hover { background:light-dark(#f0f5f1, #33403a); }
+.fd-note-card-number { flex:none; min-width:1.4em; font-weight:650; color:var(--fd-accent); }
+.fd-note-card-text { min-width:0; overflow-wrap:anywhere; }
+.fd-note-card-text > :first-child { margin-top:0; }
+.fd-note-card-text > :last-child { margin-bottom:0; }
+.fd-note-card-text p { margin:0 0 4px; }
+.fd-notes-view li:has(#fd-note-panel) > button { display:none; }
+#fd-note-panel.fd-docked { position:static; inset:auto; width:auto; max-height:none; margin:4px 0 0; box-shadow:none; }
+/* The number, the formatting buttons and Done share one line (3.11.0): the
+   number on the left, the buttons beside Done on the right. They are floats,
+   so in a panel too narrow for all three the buttons drop to a line of their
+   own, whatever the size of the panel's text. */
+#fd-note-panel.fd-docked header { display:contents; }
+#fd-note-panel.fd-docked h2 { float:left; margin:0 0 5px; font-size:1.15em; font-weight:650; font-family:inherit; line-height:28px; }
+#fd-note-panel.fd-docked [data-note-done] { float:right; box-sizing:border-box; min-height:28px; margin:0 0 5px 6px; }
+#fd-note-panel.fd-docked .fd-note-tools { float:right; margin:0 0 5px; }
+#fd-note-panel.fd-docked .fd-note-tools .stilo-toolbar { padding:1px 2px; border-radius:4px; }
+#fd-note-panel.fd-docked .fd-endnote-text { clear:both; margin-top:0; }
+/* A card is too narrow for the link pop-up, and used to cut it off on two
+   sides. There the link form opens in the card, under the note's text. */
+#fd-note-panel.fd-docked { display:flow-root; overflow:visible; }
+#fd-note-panel.fd-docked .stilo-link-popover { position:static; width:auto; border-top:1px solid color-mix(in srgb, var(--fd-note-accent) 23%, var(--fd-control));
+  border-radius:0 0 3px 3px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+#fd-note-panel.fd-docked .stilo-link-popover__form { width:auto; }
+#fd-note-panel.fd-docked .stilo-link-popover__url { min-width:0; }
+#fd-note-panel.fd-docked .stilo-link-popover__actions { flex-wrap:wrap; }
+.fd-panel-view .stilo-link-popover__button--primary { color:var(--fd-on-accent); }
+/* Navigation: headings indented by level, paragraph boxes under them. */
+.fd-nav-tree { display:flex; flex-direction:column; gap:3px; }
+.fd-nav-heading, .fd-nav-paragraph { display:flex; align-items:flex-start; padding-left:calc(var(--fd-nav-level, 0) * 12px); }
+.fd-nav-heading .fd-nav-go { flex:1; min-width:0; text-align:left; padding:3px 4px; border:0; border-radius:4px; background:transparent; cursor:pointer;
+  font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fd-nav-heading[data-level="1"] .fd-nav-go { font-weight:700; }
+.fd-nav-heading:not(:has(.fd-nav-twisty)) .fd-nav-go { margin-left:18px; }
+.fd-nav-twisty { flex:none; width:18px; height:24px; padding:0; border:0; background:transparent; cursor:pointer; position:relative; }
+.fd-nav-twisty::before { content:''; position:absolute; inset:0; margin:auto; width:10px; height:10px; background:currentColor; opacity:0.7;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M1.5 3.5h9l-4.5 5.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.fd-nav-twisty[aria-expanded="false"]::before { -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 1.5v9l5.5-4.5z'/%3E%3C/svg%3E"); }
+.fd-nav-paragraph { padding-left:calc(var(--fd-nav-level, 0) * 12px + 18px); content-visibility:auto; contain-intrinsic-size:auto 52px; }
+.fd-nav-paragraph .fd-nav-go { flex:1; min-width:0; text-align:left; padding:5px 8px; font-size:.885em; line-height:1.4; cursor:pointer;
+  border:1px solid light-dark(#d5dfd8, #46534c); border-radius:5px; background:light-dark(#fff, #2d3436); }
+.fd-nav-paragraph .fd-nav-go > span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere; }
+.fd-nav-heading .fd-nav-go:hover, .fd-nav-paragraph .fd-nav-go:hover { background:light-dark(#e7eee9, #33403a); }
+.fd-nav-tree [aria-current] > .fd-nav-go { box-shadow:inset 3px 0 0 var(--fd-accent); background:light-dark(#e4eee7, #34433b); }
+/* The Control Panel (3.6.0): buttons in groups that open and close, with
+   wide menus at the top of Text and of Paragraph (3.10.0). The buttons wrap
+   to the panel's width. Pop-ups are fixed to the window so the panel's
+   scrolling never cuts them off. */
+#fd-control { --stilo-button-size:30px; --stilo-icon-size:20px; --stilo-color-toolbar-bg:transparent;
+  --stilo-color-text:currentColor; --stilo-toolbar-padding-x:0px; --stilo-toolbar-padding-y:2px; }
+#fd-control .stilo-toolbar { padding:var(--stilo-toolbar-padding-y) 0; background:transparent; }
+#fd-control .stilo-toolbar__group { flex-wrap:wrap; min-width:0; padding-left:0; }
+#fd-control .stilo-toolbar__group::before { display:none; }
+#fd-control .stilo-popover { position:fixed; font-size:13px; }
+.fd-font-divider { border:0; border-top:1px solid var(--fd-c-menu-separator, currentColor); margin:4px 3px; }
+#fd-control .stilo-toolbar__button[aria-pressed="true"] { box-shadow:inset 0 0 0 1px var(--fd-accent); }
+.fd-control-menus { display:flex; flex-direction:column; gap:4px; margin:2px 0 2px; }
+/* 3.6.1: each menu and its buttons share one row, and font and size too. */
+.fd-control-row { display:flex; flex-wrap:nowrap; align-items:center; gap:4px; }
+.fd-control-menu { flex:1 1 auto; min-width:0; }
+.fd-control-menu .stilo-toolbar { padding:0; }
+#fd-control .fd-control-menu .stilo-toolbar, #fd-control .fd-control-menu .stilo-toolbar__group { flex-wrap:nowrap; }
+.fd-control-menu .stilo-toolbar__group { flex:1; min-width:0; align-items:center; gap:4px; }
+.fd-control-menu .stilo-dropdown { flex:1; min-width:0; }
+.fd-control-menu .stilo-dropdown__trigger { width:100%; min-width:0; justify-content:space-between; height:26px; box-sizing:border-box;
+  padding:0 4px 0 7px; font-size:.95em; border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; background:light-dark(#fff, #2d3436); }
+.fd-control-menu .stilo-dropdown__value { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; }
+#fd-control .fd-control-menu .stilo-popover {
+  box-sizing:border-box; max-height:min(22em, var(--fd-picker-space, 100vh)); overflow-y:auto; overscroll-behavior:contain;
+}
+#fd-control .fd-control-menu .stilo-font-size__list { max-height:min(280px, var(--fd-picker-space, 100vh)); }
+.fd-control-font .stilo-font-size { flex:none; }
+.fd-control-font .stilo-font-size [hidden] { display:none; }
+.fd-control-font .stilo-font-size__input { width:42px; height:26px; box-sizing:border-box; font-size:.95em; border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; }
+.fd-control-pair { flex:none; display:flex; gap:2px; }
+.fd-control-icon { display:flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0;
+  background:var(--fd-control); border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; cursor:pointer; }
+.fd-control-text { padding:4px 9px; background:var(--fd-control); border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; cursor:pointer; white-space:nowrap; }
+.fd-control-text:disabled { opacity:.5; cursor:default; }
+.fd-control-group { margin-top:4px; }
+/* 3.10.0: the shaded bar holds the heading and, at its right end, the two
+   chevrons that move the group up or down. The whole bar lights up under
+   the pointer on the heading; a chevron lights up by itself, in a tint of
+   the panel's text color so that it shows on the bar in any theme. */
+.fd-control-bar { display:flex; align-items:center; border-radius:4px; background:light-dark(#e9efea, #2f3837); }
+.fd-control-bar:has(.fd-control-heading:hover) { background:light-dark(#dfe8e2, #36423f); }
+.fd-control-group h3 { flex:1; min-width:0; margin:0; font:inherit; }
+.fd-control-heading { display:flex; align-items:center; gap:6px; width:100%; margin:0; padding:5px 4px; border:0; border-radius:4px;
+  background:transparent; cursor:pointer; text-align:left; font-weight:650; font-size:.95em; letter-spacing:.02em; }
+.fd-control-heading svg { flex:none; opacity:.75; transition:rotate 120ms; }
+.fd-control-heading[aria-expanded="false"] svg { rotate:-90deg; }
+.fd-control-move { flex:none; display:flex; gap:1px; padding:0 3px; }
+.fd-control-move button { display:flex; align-items:center; justify-content:center; width:22px; height:22px; padding:0; border:0; border-radius:4px;
+  background:transparent; cursor:pointer; }
+.fd-control-move button svg { opacity:.8; }
+.fd-control-move [data-move="-1"] svg { rotate:180deg; }
+.fd-control-move button:not([aria-disabled="true"]):hover { background:color-mix(in srgb, currentColor 13%, transparent); }
+.fd-control-move button:not([aria-disabled="true"]):active { background:color-mix(in srgb, currentColor 22%, transparent); }
+.fd-control-move button:not([aria-disabled="true"]):hover svg { opacity:1; }
+.fd-control-move button[aria-disabled="true"] { cursor:default; }
+.fd-control-move button[aria-disabled="true"] svg { opacity:.25; }
+.fd-control-body { padding:2px 0 4px; }
+.fd-control-spacing { display:flex; flex-direction:column; gap:3px; margin-top:4px; }
+.fd-stepper { display:flex; align-items:center; gap:6px; min-height:28px; }
+.fd-stepper > svg { flex:none; opacity:.85; }
+.fd-stepper-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fd-stepper output { flex:none; min-width:4.2em; text-align:center; font-variant-numeric:tabular-nums; }
+.fd-stepper button { flex:none; display:flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0;
+  border:1px solid light-dark(#c1cfc4, #52635a); border-radius:5px; background:var(--fd-control); cursor:pointer; }
+.fd-stepper button[aria-disabled="true"] { opacity:.4; cursor:default; }
+.fd-control-actions { display:flex; justify-content:flex-end; margin-top:3px; }
+
+/* Clone Formatting: a brush pointer over the text while it is on. */
+.ProseMirror.fd-painting, .ProseMirror.fd-painting * { cursor:url("data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='24'%20height='24'%20viewBox='0%200%2020%2020'%3E%3Cg%20transform='rotate(180%2010%2010)'%3E%3Cpath%20d='M5.5%202a.5.5%200%200%200-.5.5V11c0%201.1.9%202%202%202h1v3a2%202%200%201%200%204%200v-3h1a2%202%200%200%200%202-2V2.5a.5.5%200%200%200-.5-.5zm.5%208h8v1a1%201%200%200%201-1%201h-1.5a.5.5%200%200%200-.5.5V16a1%201%200%201%201-2%200v-3.5a.5.5%200%200%200-.5-.5H7a1%201%200%200%201-1-1zm8-1H6V3h4v1.5a.5.5%200%200%200%201%200V3h1v2.5a.5.5%200%200%200%201%200V3h1z'%20fill='%23ffffff'%20stroke='%23ffffff'%20stroke-width='2'%20stroke-linejoin='round'/%3E%3Cpath%20d='M5.5%202a.5.5%200%200%200-.5.5V11c0%201.1.9%202%202%202h1v3a2%202%200%201%200%204%200v-3h1a2%202%200%200%200%202-2V2.5a.5.5%200%200%200-.5-.5zm.5%208h8v1a1%201%200%200%201-1%201h-1.5a.5.5%200%200%200-.5.5V16a1%201%200%201%201-2%200v-3.5a.5.5%200%200%200-.5-.5H7a1%201%200%200%201-1-1zm8-1H6V3h4v1.5a.5.5%200%200%200%201%200V3h1v2.5a.5.5%200%200%200%201%200V3h1z'%20fill='%23202825'/%3E%3C/g%3E%3C/svg%3E") 12 22, copy !important; }
+[data-item="formatPainter"].fd-painter-on { background:var(--fd-c-toolbar-active, #dcece3); color:var(--fd-c-toolbar-active-icon, #185c42); }
+
+/* 3.5.8: Font → Monospace names real faces, not only the generic family.
+   On some Windows machines Chromium's generic monospace resolves to the
+   serif face even with a default set, so text and the Monospace entry in the
+   font list showed serif. Consolas first, then Courier New. */
+[style*="font-family: monospace;"], [style$="font-family: monospace"] { font-family: Consolas, "Courier New", monospace !important; }
+
+/* Customize Toolbar (3.7.0) */
+.fd-customizer { width: 640px; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); }
+.fd-customizer[open] { display: flex; flex-direction: column; overflow: hidden; }
+.fd-cz-hint { margin: 0; color: light-dark(#52665a, #b5c5bb); font-size: 12.5px; }
+.fd-cz-body { display: flex; gap: 12px; min-height: 0; flex: 1 1 auto; padding: 14px 20px; }
+.fd-cz-column { display: flex; flex: 1 1 0; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
+/* The toolbar stays in view and undimmed above (or below) the dialog. */
+.fd-customizer::backdrop { background: light-dark(rgb(26 39 32 / 10%), rgb(0 0 0 / 25%)); }
+.fd-cz-count { min-height: 30px; display: flex; align-items: center; color: light-dark(#52665a, #b5c5bb); }
+.fd-cz-label { font-weight: 600; color: light-dark(#30473a, #d6e2db); }
+.fd-cz-list {
+  flex: 1 1 360px; min-height: 96px; overflow-y: auto; padding: 4px 0;
+  border: 1px solid light-dark(#bfcbc2, #58675f); border-radius: 6px; background: var(--fd-control);
+}
+.fd-cz-list:focus-visible { outline: 2px solid var(--fd-accent); outline-offset: 1px; }
+.fd-cz-group {
+  padding: 6px 10px 2px; color: light-dark(#5b6f63, #a9bbb0);
+  font-size: 11.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase;
+}
+.fd-cz-row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; cursor: default; user-select: none; }
+.fd-cz-row:hover { background: light-dark(#eef3ef, #333d38); }
+.fd-cz-row[aria-selected="true"] { background: light-dark(#d7e9dd, #2f5641); color: light-dark(#13301f, #f1f7f3); }
+.fd-cz-list:focus .fd-cz-row[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--fd-accent); }
+.fd-cz-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-cz-picture { display: inline-flex; flex: none; align-items: center; justify-content: flex-start; width: 34px; height: 20px; }
+.fd-cz-drop { margin-left: 1px; font-size: 10px; line-height: 1; }
+.fd-cz-menu {
+  display: inline-flex; align-items: center; justify-content: flex-end; box-sizing: border-box;
+  width: 30px; height: 16px; padding-right: 5px;
+  border: 1px solid currentColor; border-radius: 3px; opacity: .8;
+}
+.fd-cz-menu .fd-chevron { display: block; width: 4px; height: 4px; margin: 0; }
+.fd-cz-separator { min-height: 18px; }
+.fd-cz-line { flex: 1; height: 0; border-top: 1px dashed light-dark(#7c8f83, #8ea197); }
+.fd-cz-idle .fd-cz-line { opacity: .35; }
+.fd-cz-empty { margin: 10px; color: light-dark(#5b6f63, #a9bbb0); }
+.fd-cz-arrows { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding-top: 20px; }
+.fd-cz-arrows button, #fd-cz-separator {
+  min-height: 30px; border: 1px solid light-dark(#bfcbc2, #58675f); border-radius: 5px;
+  background: var(--fd-control); color: light-dark(#293d31, #e1e9e4); cursor: pointer;
+}
+.fd-cz-arrows button { width: 36px; font-size: 16px; line-height: 1; }
+#fd-cz-separator { align-self: flex-start; padding: 4px 12px; }
+.fd-cz-arrows button:hover:not(:disabled), #fd-cz-separator:hover { background: light-dark(#edf3ed, #35423c); }
+.fd-cz-arrows button:disabled { opacity: .4; cursor: default; }
+.fd-customizer .fd-actions button:disabled { opacity: .5; cursor: default; }
+#fd-cz-status { flex-basis: 100%; color: light-dark(#52665a, #b5c5bb); }
+#fd-cz-status:empty { display: none; }

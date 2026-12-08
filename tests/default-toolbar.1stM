@@ -1,0 +1,30 @@
+{
+  "format": "1st Draft toolbar",
+  "version": 1,
+  "items": [
+    "heading",
+    "fontFamily",
+    "fontSize",
+    "|",
+    "formatPainter",
+    "clearFormatting",
+    "bold",
+    "italic",
+    "|",
+    "textColor",
+    "highlight",
+    "|",
+    "textAlign",
+    "lineHeight",
+    "|",
+    "bulletList",
+    "orderedList",
+    "link",
+    "comment",
+    "table",
+    "image",
+    "characters",
+    "|",
+    "find"
+  ]
+}

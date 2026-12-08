@@ -1,0 +1,105 @@
+@media screen {
+  #fd-window-header { flex: none; user-select: none; font: 13px "Segoe UI", system-ui, sans-serif; }
+  #fd-window-header[hidden] { display: none; }
+  #fd-title-strip {
+    --caption-bg: var(--fd-c-title-bar);
+    height: env(titlebar-area-height,32px); min-height: 32px; app-region: drag;
+    color: var(--fd-c-title-text);
+    background: linear-gradient(var(--caption-bg),var(--caption-bg)),
+      linear-gradient(var(--fd-c-surround),var(--fd-c-surround)), #fff;
+  }
+  #fd-window-header[data-active="false"] #fd-title-strip {
+    --caption-bg: var(--fd-c-title-inactive); color: var(--fd-c-title-inactive-text);
+  }
+  #fd-title-content {
+    height: 100%; display: flex; align-items: center; gap: 8px;
+    margin-inline-start: env(titlebar-area-x,0px); width: env(titlebar-area-width,100%);
+    padding-inline: 10px; min-width: 0; box-sizing: border-box;
+  }
+  #fd-title-content img { width: 17px; height: 17px; flex: none; pointer-events: none; }
+  #fd-window-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fd-menu-strip {
+    display: flex; align-items: stretch; padding: 0 4px; border-bottom: 1px solid var(--fd-c-menubar-border);
+    background: var(--fd-c-menubar); color: var(--fd-c-menubar-text);
+  }
+  .fd-menu-name {
+    appearance: none; border: 0; padding: 3px 9px 4px; margin: 0; border-radius: 2px;
+    background: transparent; color: inherit; font: inherit; line-height: 18px; white-space: nowrap;
+  }
+  .fd-menu-name u { text-decoration: none; }
+  #fd-menubar[data-navigation] .fd-menu-name u { text-decoration: underline; text-underline-offset: 2px; }
+  .fd-menu-name:is(:hover,:focus-visible,[aria-expanded="true"]), .fd-menu-preview .fd-menu-name:first-child {
+    background: var(--fd-c-menubar-active); color: var(--fd-c-menubar-active-text);
+  }
+  #fd-menubar .fd-menu-name:focus-visible { outline: 1px solid var(--fd-c-focus); outline-offset: -2px; }
+  .fd-menu-popup, .fd-preview-list {
+    user-select: none; box-sizing: border-box; color: var(--fd-c-menu-text); background: var(--fd-c-menu);
+    border: 1px solid var(--fd-c-menu-separator); border-radius: 5px; padding: 3px;
+    box-shadow: 0 4px 13px var(--fd-c-shadow); font: 13px "Segoe UI", system-ui, sans-serif;
+  }
+  .fd-menu-popup {
+    position: fixed; inset: auto; margin: 0; outline: none; min-width: min(170px,95vw); max-width: calc(100vw - 6px);
+    max-height: calc(100vh - 6px); overflow: auto; overscroll-behavior: contain;
+  }
+  .fd-menu-popup:popover-open { display: grid; }
+  .fd-menu-popup [role="separator"], .fd-preview-rule {
+    height: 1px; background: var(--fd-c-menu-separator); margin: 4px 5px;
+  }
+  .fd-menu-popup .fd-menu-command, .fd-preview-list .fd-menu-command {
+    display: grid; align-items: center; grid-template-columns: 14px minmax(0,1fr) auto 9px; gap: 5px;
+    box-sizing: border-box; width: 100%; min-width: 0; min-height: 25px; padding: 2px 7px; text-align: left;
+    font: inherit; line-height: 18px; color: var(--fd-c-menu-text); background: var(--fd-c-menu);
+    border: 0; border-radius: 2px; outline: none;
+  }
+  .fd-command-label { grid-column: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fd-command-shortcut { grid-column: 3; margin-left: 12px; color: var(--fd-c-menu-shortcut); font-size: 12px; }
+  .fd-menu-popup:popover-open .fd-menu-command[data-current], .fd-preview-list .fd-menu-command[data-current] {
+    color: var(--fd-c-menu-highlight-text); background: var(--fd-c-menu-selected);
+  }
+  .fd-menu-command[data-current] .fd-command-shortcut { color: inherit; }
+  .fd-menu-popup:popover-open .fd-menu-command[aria-disabled="true"], .fd-preview-list .fd-menu-command[aria-disabled="true"] {
+    color: var(--fd-c-menu-disabled);
+  }
+  .fd-menu-command[aria-checked="true"]::before { content: "✓"; grid-column: 1; grid-row: 1; color: var(--fd-c-menu-check); }
+  .fd-menu-command[role="menuitemradio"][aria-checked="true"]::before { content: "●"; font-size: 10px; }
+  .fd-menu-command[aria-haspopup="menu"]::after {
+    content: ""; grid-column: 4; width: 5px; height: 5px; border-right: 1.5px solid; border-top: 1.5px solid;
+    transform: rotate(45deg); margin-left: -2px;
+  }
+  .fd-menu-preview {
+    margin: 2px 20px 6px; flex: none; overflow: hidden; border: 1px solid var(--fd-c-menubar-border);
+    border-radius: 4px; font: 12px "Segoe UI", system-ui, sans-serif; background: var(--fd-c-paper);
+  }
+  .fd-menu-preview[hidden] { display: none; }
+  .fd-theme-editor:has(.fd-menu-preview:not([hidden])) .fd-theme-rows {
+    height: auto; max-height: min(350px, 42vh);
+  }
+  .fd-preview-title { padding: 3px 8px; background: var(--fd-c-title-bar); color: var(--fd-c-title-text); }
+  .fd-preview-buttons { float: right; color: var(--fd-c-title-symbol); letter-spacing: .23em; }
+  .fd-menu-preview .fd-menu-name { line-height: 16px; padding: 1px 7px; }
+  .fd-preview-list { margin: 0 0 4px 4px; width: 165px; padding: 2px; }
+  .fd-preview-list .fd-menu-command { font-size: 11px; min-height: 15px; line-height: 15px; }
+  .fd-preview-list .fd-command-shortcut { font-size: 10px; }
+  .fd-preview-rule { margin: 2px 5px; }
+  @media (max-height: 530px) {
+    .fd-theme-editor:has(.fd-menu-preview:not([hidden])) .fd-theme-rows { max-height: 23vh; }
+    .fd-menu-preview .fd-preview-title { display: none; }
+  }
+}
+@media screen and (forced-colors: active) {
+  #fd-window-header, .fd-menu-popup, .fd-menu-preview {
+    --fd-c-title-bar: Canvas; --fd-c-title-text: CanvasText; --fd-c-title-symbol: CanvasText;
+    --fd-c-title-inactive: Canvas; --fd-c-title-inactive-text: GrayText; --fd-c-title-inactive-symbol: CanvasText;
+    --fd-c-menubar: Canvas; --fd-c-menubar-text: CanvasText; --fd-c-menubar-border: ButtonBorder;
+    --fd-c-menubar-active: Highlight; --fd-c-menubar-active-text: HighlightText;
+    --fd-c-menu: Canvas; --fd-c-menu-text: CanvasText; --fd-c-menu-shortcut: CanvasText; --fd-c-menu-disabled: GrayText;
+    --fd-c-menu-selected: Highlight; --fd-c-menu-highlight-text: HighlightText; --fd-c-menu-check: CanvasText;
+    --fd-c-menu-separator: ButtonBorder; --fd-c-focus: Highlight; --fd-c-shadow: transparent;
+    forced-color-adjust: none;
+  }
+  #fd-title-strip { background: Canvas; }
+  .fd-menu-command[data-current]::before { color: HighlightText; }
+}
+@media print {
+  #fd-window-header, .fd-menu-popup, .fd-menu-preview { display: none !important; }
+}

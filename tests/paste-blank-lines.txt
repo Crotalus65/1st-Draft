@@ -1,0 +1,17 @@
+The spaces indicated here DO NOT appear when this text is pasted into 1st Draft. They DO appear when this text is pasted into Word, Textmaker, and LibreOffice.
+
+1. Who was the earliest New Testament author?
+a. James
+b. Jesus
+c. Paul
+d. Matthew
+
+There should be a space after "d. Matthew" and this sentence. There should be a space between this sentence and "45. Which gospel ..."
+
+45. Which gospel is believed to have an abrupt ending and no stories of Jesus’s post-resurrection appearances?
+a. Matthew
+b. Mark
+c. Luke
+d. John
+
+This is another test to see if there is a space between "d. John" and this paragraph.

@@ -1,0 +1,18 @@
+.fd-endnotes { margin: 1.2em 0 0; border-top: 1px solid #bec9c1; padding-top: .4em; }
+.fd-endnotes > h2 { font: 600 1.15em/1.35 system-ui, sans-serif; color: inherit; margin: .4em 0; }
+.fd-endnotes > ol { margin: .45em 0; padding-left: 2em; }
+.fd-endnotes > ol > li { padding-left: .2em; margin-bottom: .6em; overflow-wrap: anywhere; }
+sup[data-fd-note] a, .fd-note-actions a { color: #236348; text-decoration: underline; }
+.fd-note-actions { display: flex; align-items: center; gap: .7em; font: .8rem/1.4 system-ui, sans-serif; }
+@media print { .fd-note-actions { display: none !important; } .fd-endnotes > h2 { break-after: avoid; } }
+/* A single ordered list may contain hundreds of destinations. Its positions
+   must be available even when a reader jumps from the top of the manuscript. */
+.stilo-content > .fd-endnotes, .fd-endnotes.stilo-content > ol {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+@media print {
+  .stilo-content > * { content-visibility: visible !important; contain-intrinsic-size: none !important; }
+}
+
+.fd-endnotes li[data-citation]::marker { content: attr(data-citation) "  "; }
