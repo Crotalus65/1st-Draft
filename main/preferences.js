@@ -66,9 +66,10 @@ const state = {
   // The side panel a new window starts with: open or closed, its view, its
   // width in pixels, whether Navigation lists paragraphs, which Control
   // Panel groups are closed and the order they are in.
-  panel: { open: false, view: 'control', width: 280, paragraphs: true, closed: [], order: ['file', 'edit', 'text', 'insert', 'paragraph'] },
+  panel: { version: 2, left: { open: false, view: 'styles', width: 280 }, last: 'right', styleClosed: [],
+    open: false, view: 'control', width: 280, paragraphs: true, closed: [], order: ['file', 'edit', 'text', 'insert', 'paragraph'] },
 };
-const PANEL_VIEWS = ['control', 'navigation', 'comments', 'footnotes', 'endnotes'];
+const PANEL_VIEWS = ['control', 'navigation', 'comments', 'footnotes', 'endnotes', 'styles'];
 // The Control Panel's groups (3.6.0), which can each be closed, in their
 // standard order. They can be moved up and down (3.10.0). The Format group
 // of 3.6.2 to 3.9 is gone: its menus are in Text and Paragraph.
@@ -84,7 +85,15 @@ function validPanel(value, base = state.panel) {
   const next = { ...base };
   if (typeof value?.open === 'boolean') next.open = value.open;
   // The Styles view became the Control Panel in 3.6.0.
-  const view = value?.view === 'styles' ? 'control' : value?.view;
+  const view = value?.view === 'styles' && value.version !== 2 ? 'control' : value?.view;
+  if (value?.left) {
+    const left = next.left = { ...base.left };
+    if (PANEL_VIEWS.includes(value.left.view)) left.view = value.left.view;
+    if (typeof value.left.open === 'boolean') left.open = value.left.open;
+    if (Number.isFinite(value.left.width)) left.width = Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, value.left.width)));
+  }
+  if (['left', 'right'].includes(value?.last)) next.last = value.last;
+  if (Array.isArray(value?.styleClosed)) next.styleClosed = ['paragraph', 'character'].filter(k => value.styleClosed.includes(k));
   if (PANEL_VIEWS.includes(view)) next.view = view;
   if (Number.isFinite(value?.width)) next.width = Math.round(Math.min(PANEL_WIDTH.max, Math.max(PANEL_WIDTH.min, value.width)));
   if (typeof value?.paragraphs === 'boolean') next.paragraphs = value.paragraphs;
@@ -142,8 +151,8 @@ function saveAppearance() {
 }
 
 function startFreshPanel() {
-  if (state.panel.view === 'control') return;
-  state.panel = { ...state.panel, view: 'control' };
+  state.panel = { ...state.panel, view: 'control', last: 'right',
+    left: { ...state.panel.left, view: 'styles', open: false } };
   saveAppearance();
 }
 
@@ -230,12 +239,21 @@ function register(handleDocument) {
     recentFonts = next;
     windows.broadcast('fonts:recent', recentFonts);
   });
-  handleDocument('toolbar:appearance', () => ({ toolbarVisible: state.toolbarVisible, toolbarPlace: state.toolbarPlace, panel: state.panel, toolbarItems: state.toolbarItems, zoom: state.zoom }));
+  // A saved frame belongs to this document. The last-used layout remains
+  // the default for New. Only the Control Panel group order is shared live.
+  handleDocument('toolbar:appearance', doc => {
+    doc.panel ??= validPanel(doc.frame?.panel);
+    doc.zoom ??= validZoom(doc.frame?.zoom) ?? state.zoom;
+    return { toolbarVisible: state.toolbarVisible, toolbarPlace: state.toolbarPlace,
+      panel: { ...doc.panel, order: state.panel.order }, toolbarItems: state.toolbarItems, zoom: doc.zoom };
+  });
   // The zoom a window last used becomes the zoom new windows start with.
   // Windows already open keep their own.
-  handleDocument('view:zoom', (_doc, factor) => {
+  handleDocument('view:zoom', (doc, factor) => {
     const next = validZoom(factor);
-    if (next === null || next === state.zoom) return;
+    if (next === null) return;
+    doc.zoom = next;
+    if (next === state.zoom) return;
     state.zoom = next;
     saveAppearance();
   });
@@ -249,7 +267,8 @@ function register(handleDocument) {
   // move in one shows in the others at once (3.10.0). The window that made
   // the move is not told, so a quick second move there is never undone.
   handleDocument('panel:remember', (doc, value) => {
-    const next = validPanel(value);
+    const next = validPanel(value, { ...(doc.panel || state.panel), order: state.panel.order });
+    doc.panel = next;
     if (JSON.stringify(next) === JSON.stringify(state.panel)) return;
     const moved = next.order.join() !== state.panel.order.join();
     state.panel = next;

@@ -119,10 +119,10 @@
   .stilo-find-bar__button:hover { background: var(--fd-c-hover); }
   .stilo-find-bar__toggle[aria-pressed=true] { background: var(--fd-c-selected); }
   #fd-comments { background: var(--fd-c-comment-sidebar); color: var(--fd-c-panel-text); border-color: var(--fd-c-dialog-border); }
-  #fd-side-panel { background: var(--fd-c-comment-sidebar); color: var(--fd-c-panel-text); }
-  #fd-panel-strip.fd-panel-open, .fd-panel-tabs { border-color: var(--fd-c-dialog-border); }
+  :is(#fd-side-panel,#fd-left-side-panel) { background: var(--fd-c-comment-sidebar); color: var(--fd-c-panel-text); }
+  :is(#fd-panel-strip,#fd-left-panel-strip).fd-panel-open, .fd-panel-tabs { border-color: var(--fd-c-dialog-border); }
   .fd-panel-tabs button[aria-selected="true"] { color: var(--fd-c-panel-tab); box-shadow: inset 0 -2px 0 var(--fd-c-panel-tab); background: var(--fd-c-panel-current); }
-  .fd-panel-tabs button:not([data-empty]):hover, #fd-panel-toggle:hover { background: var(--fd-c-hover); }
+  .fd-panel-tabs button:not([data-empty]):hover, :is(#fd-panel-toggle,#fd-left-panel-toggle):hover { background: var(--fd-c-hover); }
   .fd-panel-view > header [data-close], .fd-control-text, .fd-control-icon, .fd-stepper button {
     background-color: var(--fd-c-button); color: var(--fd-c-button-ink); border-color: var(--fd-c-button-border);
   }
@@ -144,7 +144,7 @@
   .fd-control-bar:has(.fd-control-heading:hover) { background: var(--fd-c-hover); }
   .fd-stepper output { color: var(--fd-c-panel-text); }
   .fd-note-card-number { color: var(--fd-c-accent); }
-  .fd-panel-view :focus-visible, #fd-panel-toggle:focus-visible, .fd-panel-tabs button:focus-visible { outline-color: var(--fd-c-focus); }
+  .fd-panel-view :focus-visible, :is(#fd-panel-toggle,#fd-left-panel-toggle):focus-visible, .fd-panel-tabs button:focus-visible { outline-color: var(--fd-c-focus); }
   #fd-comments li > button { background: var(--fd-c-comment-card); color: var(--fd-c-panel-text); border-color: var(--fd-c-panel-card-border); }
   #fd-comments li > button:hover { background: color-mix(in srgb, var(--fd-c-comment-card) 75%, var(--fd-c-hover)); }
   #fd-comments li small, #fd-comment-bubble blockquote { color: var(--fd-c-comment-quote-text); border-color: var(--fd-c-comment-quote); }

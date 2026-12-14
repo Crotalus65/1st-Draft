@@ -37,7 +37,7 @@ async function fresh(app, from) {
 }
 async function showPanel(p) {
   if (!(await p.locator('#fd-side-panel').isVisible())) await p.locator('#fd-panel-toggle').click();
-  await p.locator('.fd-panel-tabs [data-view=control]').click();
+  await p.locator('#fd-side-panel .fd-panel-tabs [data-view=control]').click();
 }
 async function picker(p, where = '#toolbar', openKey) {
   const host = p.locator(where);

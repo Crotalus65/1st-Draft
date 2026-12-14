@@ -156,11 +156,11 @@ try {
   check('The side panel starts closed', !(await panel.isVisible()));
   await page.locator('#fd-panel-toggle').click();
   check('The thin strip button opens it', await panel.isVisible());
-  const tab = view => page.locator(`.fd-panel-tabs [data-view="${view}"]`);
+  const tab = view => panel.locator(`.fd-panel-tabs [data-view="${view}"]`);
   const positions = await panel.getByRole('tab').evaluateAll(tabs =>
     tabs.map(t => ({ view: t.dataset.view, x: t.getBoundingClientRect().left })));
-  assert.deepEqual(positions.map(t => t.view), ['control', 'navigation', 'comments', 'footnotes', 'endnotes']);
-  check('The five side-panel tabs follow the requested left-to-right order',
+  assert.deepEqual(positions.map(t => t.view), ['control', 'navigation', 'comments', 'footnotes', 'endnotes', 'styles']);
+  check('The six side-panel tabs follow the requested left-to-right order',
     positions.every((t, i) => i === 0 || positions[i - 1].x < t.x));
   check('Empty views are grayed out', await tab('footnotes').getAttribute('aria-disabled') === 'true' &&
     await tab('endnotes').getAttribute('aria-disabled') === 'true' && await tab('navigation').getAttribute('aria-disabled') === 'false');

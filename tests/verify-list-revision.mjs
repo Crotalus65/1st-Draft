@@ -94,14 +94,14 @@ async function pdf(name) {
 try {
   await launch();
   await page.locator('#fd-panel-toggle').click();
-  assert.equal(await page.locator('.fd-panel-tabs [aria-selected=true]').getAttribute('data-view'), 'control');
-  await page.locator('.fd-panel-tabs [data-view=navigation]').click();
+  assert.equal(await page.locator('#fd-side-panel .fd-panel-tabs [aria-selected=true]').getAttribute('data-view'), 'control');
+  await page.locator('#fd-side-panel .fd-panel-tabs [data-view=navigation]').click();
   await page.waitForTimeout(120);
   await quit(); await launch();
-  assert.equal(await page.locator('.fd-panel-tabs [aria-selected=true]').getAttribute('data-view'), 'navigation');
+  assert.equal(await page.locator('#fd-side-panel .fd-panel-tabs [aria-selected=true]').getAttribute('data-view'), 'navigation');
   await applyPreferences(async form => { await form.locator('[name=startup][value=new]').check(); });
   await quit(); await launch();
-  assert.equal(await page.locator('.fd-panel-tabs [aria-selected=true]').getAttribute('data-view'), 'control');
+  assert.equal(await page.locator('#fd-side-panel .fd-panel-tabs [aria-selected=true]').getAttribute('data-view'), 'control');
   await page.locator('#fd-panel-toggle').click();
   await applyPreferences(async form => { await form.locator('[name=importNotice]').uncheck(); }, 'files');
   console.log('PASS first, restored and fresh sessions select the correct sidebar tab');

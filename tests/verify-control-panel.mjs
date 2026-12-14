@@ -74,9 +74,9 @@ try {
   // ------------------------------------------------ the view and its parts --
   await page.locator('#fd-toolbar-toggle').click();
   check('The toolbar can be off while the panel is used', !(await page.locator('#toolbar').isVisible()));
-  const tab = page.locator('.fd-panel-tabs [data-view="control"]');
+  const tab = page.locator('#fd-side-panel .fd-panel-tabs [data-view="control"]');
   check('The panel has a Control Panel tab', await tab.getAttribute('aria-label') === 'Control Panel');
-  check('The Styles tab is gone', await page.locator('.fd-panel-tabs [data-view="styles"]').count() === 0);
+  check('Styles has a separate tab', await page.locator('#fd-side-panel [role=tab][data-view=styles]').count() === 1);
   await page.locator('#fd-panel-toggle').click();
   await tab.click();
   check('The tab opens the Control Panel', await panel.isVisible() && (await page.textContent('#fd-control-heading')).trim() === 'Control Panel');

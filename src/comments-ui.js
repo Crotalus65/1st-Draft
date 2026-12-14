@@ -33,8 +33,7 @@ function wordsAround(doc, pos) {
 // or editing a card highlights its passage or marker, putting the cursor in a
 // commented passage highlights its card, and clicking a marker, or adding a
 // comment, edits it in its card instead of the floating bubble.
-// `closePanel` closes the side panel from the view's close button.
-export function attachComments(editor, { closePanel = () => {} } = {}) {
+export function attachComments(editor) {
   const panel = document.getElementById('fd-comments'),
     list = panel.querySelector('ol');
   const count = panel.querySelector('output');
@@ -327,10 +326,7 @@ export function attachComments(editor, { closePanel = () => {} } = {}) {
       );
     }
   };
-  panel.querySelector('[data-close]').onclick = () => {
-    closePanel();
-    editor.view.focus();
-  };
+
   input.oninput = () => {
     const c = current();
     if (!c) return;

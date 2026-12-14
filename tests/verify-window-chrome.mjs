@@ -157,12 +157,12 @@ try {
   assert.match(await text(b),/One teh example/);
   await right(b,'teh');await item(b,'Ignore').click();
   await b.waitForFunction(()=>window.__firstDraft.ignoredWords().includes('teh'));
-  assert.ok(!(await a.evaluate(()=>window.__firstDraft.ignoredWords())).includes('teh'));
+  await a.waitForFunction(()=>window.__firstDraft.ignoredWords().includes('teh'));
   await choose(b,5,8);await b.keyboard.press('Shift+F10');
   await b.getByRole('menu',{name:'Context menu'}).waitFor();
   await b.keyboard.press('Escape');
   assert.equal(await selected(b),'teh');
-  console.log('PASS Chromium spelling suggestion changes only the clicked occurrence, Ignore is per window, and Shift+F10 restores the selection');
+  console.log('PASS Chromium spelling suggestion changes only the clicked occurrence, Ignore reaches every open window, and Shift+F10 restores the selection');
   } else console.log('SKIP Chromium spelling suggestions (no dictionary; set FD_SPELL_DICTIONARY to an en_US .bdic file)');
 
   await focus(a);

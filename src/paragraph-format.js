@@ -57,7 +57,7 @@ export function blockStyle(state, node, pos) {
 }
 
 // What an empty field in the Paragraph dialog falls back to.
-function styleValues(state, node, pos) {
+export function styleValues(state, node, pos) {
   const id = blockStyle(state, node, pos);
   if (id) return resolved(id);
   const body = { ...builtInProps('paragraph'), ...resolved('body') };

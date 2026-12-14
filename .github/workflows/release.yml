@@ -1,0 +1,73 @@
+name: Publish portable Windows release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release 1st Draft '))
+    runs-on: windows-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check release version
+        id: version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            [[ "$(git log -1 --format=%s)" == "Release 1st Draft $version" ]]
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - name: Check the editor on Windows
+        run: npm test -- verify-1-1
+      - name: Build the portable executable
+        run: npm run dist -- --publish never
+      - run: node build/archive.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable
+          path: |
+            release/1st-Draft-*-win-x64.zip
+            release/notes.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: portable
+      - name: Create release at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          zip="1st-Draft-${VERSION//./_}-win-x64.zip"
+          unzip -tq "$zip"
+          grep -Fq "$(sha256sum "$zip" | cut -d ' ' -f 1)" notes.md
+          gh release create "$VERSION" "$zip" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "1st Draft $VERSION" --notes-file notes.md --latest

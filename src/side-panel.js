@@ -1,150 +1,187 @@
-// The side panel on the right of the document: a thin strip with a button
-// opens and closes it, the strip's edge resizes it, and icons across the top
-// switch between its views in display order. A view with nothing to show
-// is grayed out. New windows restore the last panel from Data/toolbar.json.
-const MIN_WIDTH = 200, MAX_WIDTH = 640;
+// Each window owns six views. Only the tab strips are duplicated. Moving a
+// view keeps its editors, selection, scroll position and listeners together.
+const MIN = 200, MAX = 640, TEXT = 320;
+const clamp = (n, max = MAX) => Math.round(Math.max(MIN, Math.min(max, n)));
 
 export function attachSidePanel({ views, remember = () => {} }) {
-  const panel = document.getElementById('fd-side-panel');
+  const area = document.getElementById('fd-document-area');
+  const original = document.getElementById('fd-side-panel');
   const strip = document.getElementById('fd-panel-strip');
-  const toggle = document.getElementById('fd-panel-toggle');
-  const tabs = new Map([...panel.querySelectorAll('[role="tab"]')].map(tab => [tab.dataset.view, tab]));
-  const sections = new Map([...panel.querySelectorAll('.fd-panel-view')].map(section => [section.dataset.view, section]));
-  let current = 'control', width = 280, paragraphs = true, closed = [];
+  const sections = new Map([...original.querySelectorAll('.fd-panel-view')].map(el => [el.dataset.view, el]));
+  const mirror = original.cloneNode(false);
+  mirror.id = 'fd-left-side-panel';
+  mirror.setAttribute('aria-label', 'Left side panel');
+  mirror.append(original.querySelector('[role=tablist]').cloneNode(true));
+  const grip = strip.cloneNode(true);
+  grip.id = 'fd-left-panel-strip';
+  grip.firstElementChild.id = 'fd-left-panel-toggle';
+  grip.firstElementChild.setAttribute('aria-controls', mirror.id);
+  area.prepend(mirror, grip);
 
-  const isOpen = (view) => !panel.hidden && (!view || view === current);
-  const save = () => remember({ open: !panel.hidden, view: current, width, paragraphs, closed });
+  function side(name, panel, strip, view) {
+    const tabs = new Map([...panel.querySelectorAll('[role=tab]')].map(el => [el.dataset.view, el]));
+    return { name, panel, strip, toggle: strip.firstElementChild, tabs, view, open: false, width: 280 };
+  }
+  const right = side('right', original, strip, 'control');
+  const left = side('left', mirror, grip, 'styles');
+  const sides = [right, left];
+  const other = s => s === right ? left : right;
+  const visible = view => sides.find(s => !s.panel.hidden && s.view === view);
+  let last = right, paragraphs = true, closed = [], styleClosed = [];
+  const prefs = s => ({ open: s.open, view: s.view, width: s.width });
+  function save() {
+    remember({ ...prefs(right), left: prefs(left), last: last.name, paragraphs, closed, styleClosed, version: 2 });
+  }
 
-  function setWidth(value) {
-    const room = Math.max(MIN_WIDTH, window.innerWidth - 320);
-    width = Math.round(Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, room, value)));
-    panel.style.width = width + 'px';
-  }
-  function paintToggle() {
-    const open = !panel.hidden;
-    const label = open ? 'Hide the side panel' : 'Show the side panel';
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', label);
-    toggle.title = label;
-    strip.classList.toggle('fd-panel-open', open);
-  }
-  // Grays out the views with nothing in them. The view showing stays usable.
   function refreshTabs() {
-    for (const [view, tab] of tabs) {
-      const empty = views[view]?.isEmpty?.() ?? false;
-      const selected = isOpen() && view === current;
-      tab.setAttribute('aria-selected', String(selected));
-      tab.tabIndex = view === current ? 0 : -1;
-      tab.toggleAttribute('data-empty', empty && view !== current);
-      tab.setAttribute('aria-disabled', String(empty && view !== current));
+    for (const [name, section] of sections) {
+      const empty = views[name]?.isEmpty?.() ?? false;
+      for (const s of sides) {
+        const tab = s.tabs.get(name);
+        const selected = !s.panel.hidden && s.view === name;
+        const disabled = empty && name !== s.view && section.hidden;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = name === s.view ? 0 : -1;
+        tab.toggleAttribute('data-empty', disabled);
+        tab.setAttribute('aria-disabled', String(disabled));
+        if (selected) tab.setAttribute('aria-controls', section.id);
+        else tab.removeAttribute('aria-controls');
+      }
     }
   }
-  function showView(view, focus) {
-    current = view;
-    for (const [name, section] of sections) section.hidden = panel.hidden || name !== view;
+  const space = () => area.clientWidth - sides.reduce((sum, s) => sum + s.strip.offsetWidth, 0) - TEXT;
+  // The requested widths survive a brief resize. If even two minimum panels
+  // won't fit, only the most recently chosen one is shown until space returns.
+  function layout(focus = null) {
+    const room = space();
+    const both = right.open && left.open;
+    const one = both && room < 2 * MIN;
+    const main = last.open ? last : other(last);
+    const width = clamp(main.width, room - (both && !one ? MIN : 0));
+    for (const s of sides) {
+      const shown = s.open && (!one || s === main);
+      s.panel.hidden = !shown;
+      s.panel.style.width = (s === main ? width : clamp(s.width, room - width)) + 'px';
+      s.strip.classList.toggle('fd-panel-open', shown);
+      const label = (shown ? 'Hide' : 'Show') + ' the ' + s.name + ' side panel';
+      s.toggle.setAttribute('aria-expanded', String(shown));
+      s.toggle.setAttribute('aria-label', label);
+      s.toggle.title = label;
+    }
+    for (const [name, el] of sections) {
+      const owner = visible(name);
+      const wasHidden = el.hidden;
+      const moved = owner && owner.panel !== el.parentElement;
+      el.hidden = !owner;
+      if (!owner) {
+        if (!wasHidden) views[name]?.hidden?.();
+        continue;
+      }
+      if (moved) {
+        const scroll = el.scrollTop;
+        owner.panel.moveBefore(el, null);
+        el.scrollTop = scroll;
+      }
+      if (wasHidden || moved || focus === owner) views[name]?.shown?.(focus === owner);
+    }
     refreshTabs();
-    for (const name of tabs.keys()) if (name !== view) views[name]?.hidden?.();
-    if (!panel.hidden) views[view]?.shown?.(focus);
   }
-  function open(view = current, { focus = true } = {}) {
-    if (!tabs.has(view)) view = current;
-    const wasOpen = !panel.hidden;
-    panel.hidden = false;
-    paintToggle();
-    if (!wasOpen) setWidth(width);
-    showView(view, focus);
+  function open(view, { focus = true, side = visible(view) || right } = {}) {
+    const s = side === 'left' ? left : side === 'right' ? right : side;
+    if (!sections.has(view)) view = s.view;
+    // Keep the two selections distinct even if one panel is temporarily hidden.
+    if (other(s).view === view) other(s).view = s.view;
+    s.view = view;
+    last = s;
+    s.open = true;
+    layout(focus ? s : null);
     save();
   }
-  function close() {
-    if (panel.hidden) return;
-    panel.hidden = true;
-    paintToggle();
-    showView(current, false);
+  function close(s = right) {
+    s.open = false;
+    if (other(s).open) last = other(s);
+    layout();
     save();
   }
-  // Notes > Show Comments: open on that view, or close if it is showing.
-  function toggleView(view) {
-    if (isOpen(view)) close(); else open(view);
-  }
-
-  for (const button of panel.querySelectorAll('.fd-panel-view [data-close]'))
-    button.addEventListener('click', () => close());
-  // A click on the panel that is not on something to type in or to choose
-  // leaves the caret in the text (3.11.0): a view's title, a label, the
-  // space between boxes. The panel's buttons and fields see to themselves.
-  panel.addEventListener('mousedown', event => {
-    if (!event.target.closest('button, input, select, textarea, a[href], [contenteditable="true"], [tabindex], .stilo-popover')) event.preventDefault();
-  });
-  toggle.addEventListener('mousedown', event => event.preventDefault());
-  toggle.addEventListener('click', () => { if (panel.hidden) open(current, { focus: false }); else close(); });
-  for (const [view, tab] of tabs) {
-    tab.addEventListener('mousedown', event => event.preventDefault());
-    tab.addEventListener('click', () => {
-      if (tab.getAttribute('aria-disabled') === 'true') return;
-      open(view);
+  for (const s of sides) {
+    const { panel, strip, toggle, tabs } = s;
+    panel.addEventListener('click', e => {
+      if (!e.target.closest('[data-close]')) return;
+      close(s);
+      document.querySelector('#editor .ProseMirror')?.focus({ preventScroll: true });
+    });
+    panel.addEventListener('mousedown', e => {
+      if (!e.target.closest('button,input,select,textarea,a[href],[contenteditable=true],[tabindex],.stilo-popover')) e.preventDefault();
+    });
+    toggle.addEventListener('mousedown', e => e.preventDefault());
+    toggle.addEventListener('click', () => {
+      if (panel.hidden) open(s.view, { side: s, focus: false });
+      else close(s);
+    });
+    for (const [name, tab] of tabs) {
+      tab.addEventListener('mousedown', e => e.preventDefault());
+      tab.addEventListener('click', () => {
+        if (tab.getAttribute('aria-disabled') !== 'true') open(name, { side: s });
+      });
+    }
+    panel.querySelector('[role=tablist]').addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      const list = [...tabs.values()].filter(t => t.getAttribute('aria-disabled') !== 'true');
+      const index = list.indexOf(document.activeElement);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1
+        : (index + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+      e.preventDefault();
+      open(list[next].dataset.view, { side: s, focus: false });
+      list[next].focus();
+    });
+    strip.addEventListener('pointerdown', e => {
+      if (panel.hidden || e.button !== 0 || toggle.contains(e.target)) return;
+      e.preventDefault();
+      last = s;
+      strip.setPointerCapture(e.pointerId);
+      const x = e.clientX, w = panel.offsetWidth, sign = s === right ? -1 : 1;
+      const max = Math.min(MAX, space() - other(s).panel.offsetWidth);
+      strip.classList.add('fd-resizing');
+      strip.onpointermove = ev => {
+        s.width = clamp(w + sign * (ev.clientX - x), max);
+        panel.style.width = s.width + 'px';
+      };
+      strip.onlostpointercapture = () => {
+        strip.classList.remove('fd-resizing');
+        strip.onpointermove = null;
+        save();
+      };
     });
   }
-  panel.querySelector('[role="tablist"]').addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    const list = [...tabs.values()].filter(tab => tab.getAttribute('aria-disabled') !== 'true');
-    const at = list.indexOf(document.activeElement);
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1
-      : (at + (event.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
-    event.preventDefault();
-    list[next]?.focus();
-    list[next]?.click();
-  });
-
-  // Dragging the strip resizes the open panel.
-  strip.addEventListener('pointerdown', event => {
-    if (panel.hidden || event.button !== 0 || toggle.contains(event.target)) return;
-    event.preventDefault();
-    strip.setPointerCapture(event.pointerId);
-    const startX = event.clientX, startWidth = width;
-    strip.classList.add('fd-resizing');
-    const move = e => setWidth(startWidth + startX - e.clientX);
-    const stop = () => {
-      strip.classList.remove('fd-resizing');
-      strip.removeEventListener('pointermove', move);
-      strip.removeEventListener('pointerup', stop);
-      strip.removeEventListener('pointercancel', stop);
-      save();
-    };
-    strip.addEventListener('pointermove', move);
-    strip.addEventListener('pointerup', stop);
-    strip.addEventListener('pointercancel', stop);
-  });
-  window.addEventListener('resize', () => { if (!panel.hidden) setWidth(width); });
-
+  window.addEventListener('resize', () => layout());
   return {
-    open, close, toggleView, isOpen, refreshTabs,
-    get view() { return current; },
+    open, close, refreshTabs,
+    isOpen: view => view ? !!visible(view) : sides.some(s => !s.panel.hidden),
+    toggleView(view) { const s = visible(view); if (s) close(s); else open(view); },
+    get view() { return right.view; },
     get paragraphs() { return paragraphs; },
     set paragraphs(value) { paragraphs = !!value; save(); },
-    // The Control Panel groups that are closed.
     get closed() { return closed; },
-    set closed(value) { closed = Array.isArray(value) ? [...value] : []; save(); },
-    // Their order (3.10.0) is saved by itself: every open window follows a
-    // move at once, so it is not part of the panel this window last used.
+    set closed(list) { closed = [...list]; save(); },
+    set styleClosed(list) { styleClosed = [...list]; save(); },
     saveOrder(list) { remember({ order: [...list] }); },
-    // Applies the panel a new window starts with.
     start(saved) {
-      if (Number.isFinite(saved?.width)) width = saved.width;
-      if (typeof saved?.paragraphs === 'boolean') paragraphs = saved.paragraphs;
-      if (tabs.has(saved?.view)) current = saved.view;
-      if (Array.isArray(saved?.closed)) closed = [...saved.closed];
-      views.navigation?.setParagraphs?.(paragraphs);
-      views.control?.setClosed?.(closed);
-      views.control?.setOrder?.(saved?.order);
-      if (saved?.open) {
-        panel.hidden = false;
-        paintToggle();
-        setWidth(width);
-        showView(current, false);
-      } else {
-        paintToggle();
-        refreshTabs();
+      for (const s of sides) {
+        const data = s === right ? saved : saved?.left;
+        if (Number.isFinite(data?.width)) s.width = clamp(data.width);
+        if (sections.has(data?.view)) s.view = data.view;
+        s.open = !!data?.open;
       }
+      if (left.view === right.view) left.view = right.view === 'styles' ? 'control' : 'styles';
+      last = saved?.last === 'left' ? left : right;
+      paragraphs = saved?.paragraphs !== false;
+      closed = saved?.closed || [];
+      styleClosed = saved?.styleClosed || [];
+      views.navigation.setParagraphs(paragraphs);
+      views.control.setClosed(closed);
+      views.control.setOrder(saved?.order);
+      views.styles.setClosed(styleClosed);
+      layout();
     },
   };
 }

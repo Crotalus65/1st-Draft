@@ -91,7 +91,7 @@ try {
   }, name);
 
   // ============================================================= (a) 2 ==
-  // A notice when Find skips matches: "3 more in notes".
+  // Manuscript and notes share a count. Comments are reported separately.
   await setDoc('<p>A draft is a draft.</p><p>Second Draft paragraph, don’t stop.</p>', 3);
   await menu('edit-insert-footnote');
   await page.locator('#fd-note-panel:popover-open').waitFor();
@@ -129,26 +129,26 @@ try {
     return { count: await count.textContent(), notice: await elsewhere.isVisible() ? await elsewhere.textContent() : '' };
   }
   let found = await search('draft');
-  check('(a)2 Find counts the text and says what it left out: “3 more in notes, 1 in comments”',
-    found.count === 'Results: 3' && found.notice === '3 more in notes, 1 in comments', JSON.stringify(found));
+  check('(a)2 Find includes notes and counts comments separately',
+    found.count === 'Results: 6' && found.notice === '1 in comments', JSON.stringify(found));
   check('The notice stands beside the count and explains itself in a tooltip',
     await elsewhere.getAttribute('role') === 'status' && /side panel/.test(await elsewhere.getAttribute('title'))
       && await page.evaluate(() => document.querySelector('.stilo-find-bar__count').nextElementSibling.classList.contains('fd-find-elsewhere')));
   await find.locator('[aria-label="Whole word"]').click();
   await wait(350);
-  check('Whole word applies to the notes too (“drafts” no longer counts)', await elsewhere.textContent() === '2 more in notes, 1 in comments', await elsewhere.textContent());
+  check('Whole word applies to the notes too (“drafts” no longer counts)', await count.textContent() === 'Results: 5' && await elsewhere.textContent() === '1 in comments', await count.textContent());
   await find.locator('[aria-label="Match case"]').click();
   await wait(350);
-  check('and so does Match case', await count.textContent() === 'Results: 2' && await elsewhere.textContent() === '1 more in notes, 1 in comments',
+  check('and so does Match case', await count.textContent() === 'Results: 3' && await elsewhere.textContent() === '1 in comments',
     await count.textContent() + ' / ' + await elsewhere.textContent());
   await find.locator('[aria-label="Whole word"]').click();
   await find.locator('[aria-label="Match case"]').click();
   found = await search('drafts');
-  check('A word found only in a note: “1 in notes”, without “more”', found.notice === '1 in notes' && !/^Results/.test(found.count), JSON.stringify(found));
+  check('A word found only in a note is searchable', found.notice === '' && found.count === 'Results: 1', JSON.stringify(found));
   found = await search('final');
   check('A word found only in a comment: “1 in comments”', found.notice === '1 in comments', JSON.stringify(found));
   found = await search("don't");
-  check('A straight apostrophe finds the curly one in the notes as it does in the text', found.count === 'Results: 1' && found.notice === '1 more in notes', JSON.stringify(found));
+  check('A straight apostrophe finds the curly one in the notes as it does in the text', found.count === 'Results: 2' && !found.notice, JSON.stringify(found));
   found = await search('paragraph');
   check('Nothing is added when the notes and comments have no match', found.count === 'Results: 1' && found.notice === '' && !(await elsewhere.isVisible()), JSON.stringify(found));
   found = await search('draft');
@@ -159,7 +159,7 @@ try {
     ed.view.dispatch(ed.state.tr.setNodeMarkup(at, null, { ...node.attrs, html: '<p>Nothing here.</p>' }));
   });
   await wait(600);
-  check('A note changed while Find is open is counted again', await elsewhere.textContent() === '2 more in notes, 1 in comments', await elsewhere.textContent());
+  check('A note changed while Find is open is counted again', await count.textContent() === 'Results: 5' && await elsewhere.textContent() === '1 in comments', await count.textContent());
   await page.keyboard.press('Escape');
   await wait(200);
   check('Closing Find returns to the text', !(await find.isVisible()) && await inText());

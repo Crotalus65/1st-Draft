@@ -51,8 +51,7 @@
 #toolbar .stilo-font-size { position: relative; }
 /* Find and Replace has a strip of its own under the toolbar while it is open
    (3.11.0). It used to float over the top of the text, where it covered a
-   match in the first lines of a document. Beside its count it says how many
-   matches are in the notes and comments, which Find does not look through. */
+   match in the first lines of a document. Comments have a separate count. */
 #toolbar { display: flex; flex-direction: column; }
 #toolbar .stilo-find-bar { position: static; align-self: flex-start; margin: 2px 8px 6px; border: 1px solid light-dark(#cbd6ce, #56635d);
   box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transition: none; }
@@ -227,7 +226,7 @@
 .fd-comment-point svg { width:14px; height:14px; }
 @media print {
   #fd-document-area { display:block; }
-  #fd-side-panel,#fd-panel-strip,#fd-comments,#fd-comment-bubble,.fd-comment-point { display:none!important; }
+  :is(#fd-side-panel,#fd-left-side-panel),:is(#fd-panel-strip,#fd-left-panel-strip),#fd-comments,#fd-comment-bubble,.fd-comment-point { display:none!important; }
   .fd-comment-range { background-image:none!important; background-color:transparent!important; }
 }
 
@@ -285,26 +284,26 @@ body[data-toolbar-place="bottom"] #toolbar .stilo-find-bar { order: -1; margin: 
    chevron, and fits inside the strip (the old 12 px chevron stuck out of the
    9 px strip by 2 px, which gave the window a useless horizontal scroll bar
    under the status bar). It points left to open and right to close. */
-#fd-panel-strip { flex:none; position:relative; width:12px; cursor:default; background:transparent; }
-#fd-panel-strip.fd-panel-open { cursor:col-resize; border-left:1px solid light-dark(#ccd8cf, #47564d); }
-#fd-panel-strip.fd-resizing { background:color-mix(in srgb, var(--fd-focus) 25%, transparent); }
-#fd-panel-toggle { position:absolute; top:50%; left:0; translate:0 -50%; width:12px; height:52px; padding:0; border:0; border-radius:4px;
+:is(#fd-panel-strip,#fd-left-panel-strip) { flex:none; position:relative; width:12px; cursor:default; background:transparent; }
+:is(#fd-panel-strip,#fd-left-panel-strip).fd-panel-open { cursor:col-resize; border-left:1px solid light-dark(#ccd8cf, #47564d); }
+:is(#fd-panel-strip,#fd-left-panel-strip).fd-resizing { background:color-mix(in srgb, var(--fd-focus) 25%, transparent); }
+:is(#fd-panel-toggle,#fd-left-panel-toggle) { position:absolute; top:50%; left:0; translate:0 -50%; width:12px; height:52px; padding:0; border:0; border-radius:4px;
   display:flex; align-items:center; justify-content:center; color:inherit; background:transparent; opacity:0.75; cursor:pointer; }
-#fd-panel-toggle:hover, #fd-panel-toggle:focus-visible { opacity:1; background:light-dark(#e7eee9, #33403a); }
-#fd-panel-toggle:focus-visible { outline:2px solid var(--fd-focus); }
-#fd-panel-toggle svg { width:8px; height:14px; flex:none; }
-#fd-panel-toggle[aria-expanded="true"] svg { scale:-1 1; }
+:is(#fd-panel-toggle,#fd-left-panel-toggle):hover, :is(#fd-panel-toggle,#fd-left-panel-toggle):focus-visible { opacity:1; background:light-dark(#e7eee9, #33403a); }
+:is(#fd-panel-toggle,#fd-left-panel-toggle):focus-visible { outline:2px solid var(--fd-focus); }
+:is(#fd-panel-toggle,#fd-left-panel-toggle) svg { width:8px; height:14px; flex:none; }
+:is(#fd-panel-toggle,#fd-left-panel-toggle)[aria-expanded="true"] svg { scale:-1 1; }
 /* Nothing in the window scrolls sideways; the text area scrolls on its own. */
 /* clip, not hidden: a menu opening below the window can't scroll it either (3.7.1). */
 @media screen { html, body { overflow:clip; } }
-#fd-side-panel { flex:none; box-sizing:border-box; display:flex; flex-direction:column; width:280px; min-width:200px; overflow:hidden;
+:is(#fd-side-panel,#fd-left-side-panel) { flex:none; box-sizing:border-box; display:flex; flex-direction:column; width:280px; min-width:200px; overflow:hidden;
   color:light-dark(#24382c, #e4ece7); background:light-dark(#f7f9f6, #252b2b); font:var(--fd-panel-size)/1.45 var(--fd-panel-font); }
 /* Settings → Side panel: text size and typeface (3.5.5). Sizes inside the
    panel are in em, so they follow the panel's own size. */
 :root { --fd-panel-size:13px; --fd-panel-font:"Segoe UI",system-ui,sans-serif; }
 :root[data-panel-text="larger"] { --fd-panel-size:16px; }
 :root[data-panel-font="serif"] { --fd-panel-font:Georgia,Cambria,"Times New Roman",serif; }
-#fd-side-panel[hidden], #fd-side-panel [hidden] { display:none !important; }
+:is(#fd-side-panel,#fd-left-side-panel)[hidden], :is(#fd-side-panel,#fd-left-side-panel) [hidden] { display:none !important; }
 .fd-panel-tabs { flex:none; display:flex; gap:2px; padding:6px 8px; border-bottom:1px solid light-dark(#dbe4dd, #3c4842); }
 .fd-panel-tabs button { flex:1; display:flex; align-items:center; justify-content:center; height:30px; padding:0; border:0; border-radius:5px;
   color:inherit; background:transparent; cursor:pointer; }
@@ -317,7 +316,7 @@ body[data-toolbar-place="bottom"] #toolbar .stilo-find-bar { order: -1; margin: 
 .fd-panel-view { flex:1; min-height:0; overflow:auto; padding:0 14px 14px; }
 .fd-panel-view > header { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px;
   margin:0 -14px; padding:10px 14px 6px; background:inherit; }
-#fd-side-panel .fd-panel-view { background:inherit; }
+:is(#fd-side-panel,#fd-left-side-panel) .fd-panel-view { background:inherit; }
 .fd-panel-view h2 { margin:0; font-size:1.23em; font-weight:650; }
 /* The Control Panel's heading also holds Dark Mode and Settings (3.11.0).
    In a narrow panel the title gives way to them. */
@@ -522,3 +521,31 @@ body[data-toolbar-place="bottom"] #toolbar .stilo-find-bar { order: -1; margin: 
 .fd-customizer .fd-actions button:disabled { opacity: .5; cursor: default; }
 #fd-cz-status { flex-basis: 100%; color: light-dark(#52665a, #b5c5bb); }
 #fd-cz-status:empty { display: none; }
+
+/* The two grips point toward the open panel, or toward the text when closed. */
+#fd-left-panel-strip.fd-panel-open { border-left:none; border-right:1px solid light-dark(#ccd8cf, #47564d); }
+#fd-left-panel-toggle[aria-expanded="false"] svg { scale:-1 1; }
+#fd-left-panel-toggle[aria-expanded="true"] svg { scale:none; }
+.fd-panel-tabs button { min-width:0; }
+#fd-style-panel .fd-control-group + .fd-control-group { margin-top:10px; }
+#fd-style-panel .fd-control-heading { overflow-wrap:anywhere; }
+#fd-style-panel .fd-control-text { margin-top:6px; white-space:normal; }
+.fd-catalog-row { padding:5px 3px; border-bottom:1px solid var(--fd-c-dialog-border); }
+.fd-catalog-row button { border:none; background:transparent; text-align:left; border-radius:4px; padding:3px 5px; cursor:pointer; overflow-wrap:anywhere; }
+.fd-catalog-row button:hover { background:var(--fd-c-hover); }
+.fd-catalog-row .fd-catalog-name { display:block; width:100%; font-size:1.08em; font-weight:600; }
+.fd-catalog-row .fd-catalog-name[aria-pressed=true] { background:var(--fd-c-panel-current); box-shadow:inset 3px 0 var(--fd-c-panel-tab); padding-left:9px; }
+.fd-catalog-row > div { display:flex; flex-wrap:wrap; gap:1px 4px; font-size:.88em; }
+.fd-catalog-row > div button { color:var(--fd-c-panel-tab); }
+.fd-catalog-row > div button:hover { text-decoration:underline; }
+
+/* A scope stays visible even at the smallest supported window width. */
+#toolbar .stilo-find-bar { width:min(590px, calc(100% - 16px)); }
+#toolbar .stilo-find-bar__row { flex-wrap:wrap; }
+#toolbar .stilo-find-bar__input { flex:1 1 105px; }
+.fd-find-scope { font:inherit; color:var(--fd-c-find-text); background:var(--fd-c-find-field);
+  border:1px solid var(--fd-c-field-border); border-radius:4px; height:26px; padding:0 4px; max-width:100%; }
+@media screen {
+  ::highlight(fd-notes) { background-color:var(--fd-c-find-other); }
+  ::highlight(fd-current-note) { background-color:var(--fd-c-find-current); }
+}

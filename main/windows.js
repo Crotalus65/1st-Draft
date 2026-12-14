@@ -121,7 +121,12 @@ async function closeOne(doc) {
       });
       if (result.response !== 1) return;
     }
-    if (doc.keepWindow && documents.size === 1) createWindow();
+    if (doc.keepWindow && documents.size === 1) {
+      // Ctrl+W closes the document. The replacement is a fresh document
+      // with this window's layout, even if another window was resized last.
+      const next = preferences.settings.startup === 'restore' ? { ...frameOf(doc), zoom: doc.zoom } : null;
+      createWindow(undefined, next);
+    }
     const closed = new Promise(resolve => doc.win.once('closed', resolve));
     finishClose(doc);
     await closed;
@@ -342,7 +347,7 @@ function frameOf(doc) {
   const minimized = win.isMinimized();
   const maximized = minimized ? !!doc.maximized : win.isMaximized();
   const { x, y, width, height } = maximized || minimized || win.isFullScreen() ? win.getNormalBounds() : win.getBounds();
-  return { x, y, width, height, maximized };
+  return { x, y, width, height, maximized, panel: doc.panel };
 }
 
 // A restored window returns to its frame. Returns false when it has none that

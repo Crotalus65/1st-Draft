@@ -1,3 +1,10 @@
+# Changes in 1.1.0
+
+- **Find and Replace includes footnotes and endnotes.** Search the manuscript and notes together, or limit a change to the manuscript, footnotes or endnotes. The count identifies the current note. A single Undo reverses Replace All across the document. Note numbers and link destinations stay intact. Comments are counted separately.
+- **Open a panel on either side, or both.** For example, keep Comments on the left and the Control Panel on the right. Drag either edge to resize its panel. Choosing a view already open on the other side swaps the two views. Each window remembers its layout when you restore the session.
+- **Styles is the sixth tab on both sides.** Expand or collapse Paragraph Styles and Character Styles independently. Click a style to apply it, edit its definition or update it to match a sample. You can check the style name before confirming a change that affects the whole manuscript.
+- **Close Window keeps your workspace.** With Restore the previous session selected, closing the last document with Ctrl+W or File → Close Window opens a blank draft with the same position, size, maximized state, zoom and side panels.
+
 # Changes in 1.0.0
 
 This is the first version to be posted. The entries under it, 3.11.0 and earlier, are the development builds that led up to it.

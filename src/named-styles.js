@@ -86,7 +86,10 @@ export function currentParagraph(ed) {
   return role === 'paragraph' ? 'body' : mapped(role) || null;
 }
 export function currentCharacter(ed) {
-  const marks = ed.state.storedMarks || ed.state.selection.$from.marks();
+  const { selection, storedMarks } = ed.state;
+  // At the beginning of a selection, marks() can describe the unselected
+  // character immediately before it. Read the first selected run instead.
+  const marks = storedMarks || (!selection.empty && selection.$from.nodeAfter?.marks) || selection.$from.marks();
   return marks.find(m => m.type.name === 'fdCharacter')?.attrs.id ||
     (marks.some(m => m.type.name === 'code') ? mapped('inlineCode') : null);
 }

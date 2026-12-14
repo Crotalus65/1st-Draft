@@ -28,6 +28,7 @@ import { importODT } from './odt-import.js';
 import { importDOCX } from './docx-import.js';
 import { readDocumentFonts, setDocumentFonts, documentFamilies, fontsForExport } from './document-fonts.js';
 import { attachEndnotes } from './endnotes-ui.js';
+import { attachStylesPanel } from './styles-panel.js';
 import { attachSidePanel } from './side-panel.js';
 import { attachNotesPanel } from './notes-panel.js';
 import { attachNavigation } from './navigation-ui.js';
@@ -142,7 +143,7 @@ noteModel.connect(editor);
 const stylesChanged = () => { applyStyles(); rebuildToolbar(); setDirty(true); };
 const pasteSpecial = connectClipboard(editor, stylesChanged);
 commentModel.connect(editor);
-const comments = attachComments(editor, { closePanel: () => sidePanel.close() });
+const comments = attachComments(editor);
 const endnotes = attachEndnotes(editor, stylesChanged);
 // The side panel (side-panel.js) and its views.
 const navigation = attachNavigation(editor, { onParagraphs: on => { sidePanel.paragraphs = on; } });
@@ -169,7 +170,16 @@ const controlPanel = attachControlPanel(editor, {
   setupFontControls,
   afterBuild: () => painter?.refresh(),
 });
+const stylesPanel = attachStylesPanel(editor, {
+  edit(kind, select) {
+    endnotes.close(false); comments.close();
+    openStylesManager(kind, select ? undefined : { props: {}, apply() {} }, select);
+  },
+  confirm: confirmUpdateStyle, changed: stylesChanged, status: message => flashStatus(message),
+  onClosed: list => { sidePanel.styleClosed = list; },
+});
 const panelViews = {
+  styles: stylesPanel,
   comments: { isEmpty: () => comments.count() === 0, shown: focus => comments.shown(focus), hidden: () => comments.hidden(), refresh: () => comments.refresh() },
   footnotes: attachNotesPanel(editor, endnotes, 'footnote'),
   endnotes: attachNotesPanel(editor, endnotes, 'endnote'),
@@ -204,7 +214,7 @@ editor.view.dom.setAttribute('spellcheck', 'true');
 // document, shortly after the paste lands.
 editor.view.dom.addEventListener('paste', () => recheckSpellingSoon(editor.view.dom, 400));
 
-const stiloSearchKey = installFind(editor);
+const { key: stiloSearchKey, mount: mountFind } = installFind(editor);
 
 // The font menu names the font in use at the cursor (3.7.2), like TextMaker:
 // a font applied to the text, or else the one its style gives it.
@@ -284,12 +294,14 @@ function rebuildToolbar(layout = toolbarLayout) {
   if (missing.length) groups.push(missing.map(id => commandItem(id, 'toolbar')));
   const host = document.querySelector('#toolbar');
   toolbar = createToolbar(editor, { container: host, items: groups, messages: MESSAGES });
+  mountFind(host);
   for (const id of missing) host.querySelector(`.stilo-toolbar [data-item="${id}"]`)?.closest('.stilo-toolbar__group')?.classList.add('fd-service');
   setupFontControls(host); reserveStyleWidth(host); updateStyleLabel();
   const brush = host.querySelector('[data-item="formatPainter"]');
   brush?.addEventListener('dblclick', () => painter.keepOn());
   painter?.refresh();
   controlPanel?.refresh();
+  stylesPanel.refresh();
 }
 const currentLayout = () => [...toolbarLayout];
 
@@ -513,10 +525,11 @@ function paragraphCommand(action) {
     apply: id => { stripOwnRuns(editor, seed.target); setParagraph(editor, id); setDirty(true); editor.view.focus(); },
   });
 }
-function confirmUpdateStyle(name, run) {
+function confirmUpdateStyle(name, run, kind = 'paragraph') {
   const prompt = document.getElementById('fd-update-style');
-  prompt.querySelector('h2').textContent = 'Update \u201c' + name + '\u201d to match this paragraph?';
-  prompt.querySelector('p').textContent = 'Every paragraph that uses this style will change. ' +
+  const chars = kind === 'character';
+  prompt.querySelector('h2').textContent = chars ? 'Update “' + name + '” to match the selected text?' : 'Update \u201c' + name + '\u201d to match this paragraph?';
+  prompt.querySelector('p').textContent = (chars ? 'All text using this character style will change. ' : 'Every paragraph that uses this style will change. ') +
     'Ctrl+Z can\u2019t undo a style change.';
   prompt.onclick = event => {
     const choice = event.target.closest('[data-choice]')?.dataset.choice;

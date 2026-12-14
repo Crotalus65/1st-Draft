@@ -78,7 +78,7 @@ try {
   }
 
   await page.locator('#fd-panel-toggle').click();
-  await page.locator('.fd-panel-tabs [data-view=control]').click();
+  await page.locator('#fd-side-panel .fd-panel-tabs [data-view=control]').click();
   await page.evaluate(font => {
     const fd = window.__firstDraft;
     // Use the same licensed test face under several family names to exercise
