@@ -105,7 +105,7 @@ try {
   await menu(p, 'styles-character');
   await dlg.locator('#fd-style-new').click();
   await dlg.locator('#fd-style-name').fill('Book Title');
-  await dlg.getByRole('checkbox', { name: 'Italic' }).check();
+  await dlg.getByRole('combobox', { name: 'Italic' }).selectOption('on');
   const char = await dlg.locator('#fd-style-select').inputValue();
   await dlg.locator('#fd-styles-ok').click();
   await p.locator('#editor .ProseMirror').click();

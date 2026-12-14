@@ -119,13 +119,13 @@ try {
     await follow.isChecked() && await font.isDisabled());
   await follow.uncheck();
   check('unticked, the Font can be chosen', !await follow.isChecked() && await font.isEnabled());
-  check('character manager has no parent or paragraph controls', !/Based on|Next paragraph style|Inherit|Paragraph layout/i.test(await dialog.innerText()));
+  check('character manager has no parent or paragraph controls', !/Based on|Next paragraph style|Paragraph layout/i.test(await dialog.innerText()));
   await picker('character');
-  await dialog.getByRole('checkbox',{name:'Italic'}).check();
+  await dialog.getByRole('combobox',{name:'Italic'}).selectOption('on');
   await screenshot('character.png');
   await add('Term');
-  check('New character starts regular even from an italic character style',
-    !await dialog.getByRole('checkbox',{name:'Italic'}).isChecked() && await font.inputValue()==='');
+  check('New character inherits even from an italic character style',
+    await dialog.getByRole('combobox',{name:'Italic'}).inputValue() === 'inherit' && await font.inputValue()==='');
   await ok();
   const readSample = () => page.evaluate(() => {
     return Array.from(document.querySelectorAll('#editor .ProseMirror > p')).map(block => {

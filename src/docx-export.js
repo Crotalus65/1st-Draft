@@ -8,7 +8,7 @@ import {
 } from 'docx';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { DOMParser as ModelParser } from 'prosemirror-model';
-import { follows, getManifest, headingScales, mapped, resolved } from './style-catalog.js';
+import { characterProps, effectKeys, getManifest, headingScales, mapped, resolved } from './style-catalog.js';
 import { annotatedJSON, commentsOf } from './comments.js';
 import { kindOf } from './note-labels.js';
 import { fontFamily, ofColor } from './odt.js';
@@ -145,6 +145,8 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
     const heading = /^h([1-6])$/.exec(s.role);
     if (s.kind === 'character') {
       const wid = 'FDChar' + ++counter;
+      // In a Word character style these two attributes are native toggles.
+      for (const key of ['bold', 'italic']) if (s.effects?.[key] === 'reverse') p[key] = true;
       styleIds.set(id, wid);
       characterStyles.push({ id: wid, name: s.name, basedOn: 'DefaultParagraphFont', quickFormat: true, run: runProps(p) });
       continue;
@@ -254,7 +256,7 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
     let style, link, character = null;
     // Bold and italic put on this run itself, by a mark or the run's own override.
     const own = {};
-    const note = props => { for (const key of ['bold', 'italic']) if (props?.[key] !== undefined) own[key] = !!props[key]; };
+    const note = props => { for (const key of effectKeys) if (props?.[key] !== undefined) own[key] = !!props[key]; };
     for (const mark of n.marks || []) {
       const a = mark.attrs || {};
       switch (mark.type) {
@@ -284,11 +286,15 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
     // character style stays bold in a bold heading, and a style that looks
     // the same everywhere is not made bold by the heading.
     if (character) {
-      const look = resolved(character, m), following = follows(m.styles[character]);
-      for (const key of ['bold', 'italic']) {
-        const paragraph = ctx.text[key] ?? !!ctx.styled?.[key];
-        const want = own[key] ?? (look[key] === true || (following && !!paragraph));
-        const word = p[key] !== undefined ? !!p[key] : !!ctx.styled?.[key] !== (look[key] === true);
+      const definition = m.styles[character];
+      const base = { ...ctx.styled, ...ctx.text };
+      const look = characterProps(definition, base);
+      const written = resolved(character, m);
+      for (const key of effectKeys) {
+        const want = own[key] ?? look[key] ?? !!base[key];
+        const word = p[key] ?? (key === 'underline'
+          ? written[key] ?? !!ctx.styled?.[key]
+          : !!ctx.styled?.[key] !== (written[key] === true || definition.effects?.[key] === 'reverse'));
         if (want !== word) p[key] = want;
       }
     }
@@ -334,7 +340,7 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
     if (ctx.taskBox != null) children.push(new TextRun({ ...runProps(text), text: (ctx.taskBox ? '☑' : '☐') + ' ' }));
     // What the paragraph's style makes of bold and italic, for inline().
     const named = id ? resolved(id, m) : null;
-    const styled = { bold: named ? !!named.bold : /^h\d$/.test(role), italic: !!named?.italic };
+    const styled = { bold: named ? !!named.bold : /^h\d$/.test(role), italic: !!named?.italic, underline: !!named?.underline };
     for (const c of n.content || []) children.push(...inline(c, { text, size: runSize, width: ctx.width, styled }));
     const paraProps = paragraphProps(direct, runSize);
     return new Paragraph({ style, children, ...paraProps, numbering: ctx.numbering, ...(ctx.listIndent != null && !ctx.numbering ? { indent: { left: ctx.listIndent } } : {}) });

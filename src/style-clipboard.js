@@ -10,10 +10,12 @@ import {
   styleFormat,
   mapped,
   resolved,
+  characterProps,
   declarations,
   newId,
   cleanProps,
 } from './style-catalog.js';
+import { styleValues } from './paragraph-format.js';
 import { styleId, directToken, restoreDirect, selectWholeBlockOnEmpty } from './named-styles.js';
 
 const blockSelector = 'p,h1,h2,h3,h4,h5,h6,pre';
@@ -229,11 +231,24 @@ export function connectClipboard(ed, onStylesChanged) {
       const defs = carried(root);
       root.firstElementChild.setAttribute('data-fd-clipboard', JSON.stringify(defs));
       root.firstElementChild.setAttribute('data-fd-style-version', String(styleFormat));
+      const { $from } = ed.state.selection;
+      const base = $from.parent.isTextblock
+        ? { ...styleValues(ed.state, $from.parent, $from.before()), ...$from.parent.attrs.fdDirect }
+        : resolved('body');
       for (const el of root.querySelectorAll('[data-type]')) {
         const id = styleId(el, 'p') || styleId(el, 'c');
         if (id) {
           el.setAttribute('data-fd-local-css', el.getAttribute('style') || '');
-          el.style.cssText = declarations(resolved(id)) + ';' + el.style.cssText;
+          // Other applications only see the CSS. Copy the result of
+          // Reverse as well as the rule for a paste back into 1st Draft.
+          const style = defs[id];
+          let props = resolved(id);
+          if (style?.kind === 'character' && style.effects) {
+            const block = el.closest(blockSelector);
+            const paragraph = block ? { ...resolved(styleId(block, 'p') || 'body'), ...direct(block.style) } : base;
+            props = characterProps(style, paragraph);
+          }
+          el.style.cssText = declarations(props) + ';' + el.style.cssText;
         }
       }
       restoreDirect(root);

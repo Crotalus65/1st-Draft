@@ -1,7 +1,8 @@
 import { Editor } from 'stilo-editor';
 import { styledExtensions } from './named-styles.js';
 import { connectClipboard } from './style-clipboard.js';
-import { createToolbar } from 'stilo-editor/ui';
+import { effectActive } from './text-effects.js';
+import { createToolbar, DEFAULT_ITEMS } from 'stilo-editor/ui';
 import { closeHistory } from 'prosemirror-history';
 import { TextSelection } from 'prosemirror-state';
 import { getNotes, makeEntry, makeSection } from './endnote-model.js';
@@ -105,7 +106,7 @@ export function attachEndnotes(editor, stylesChanged) {
     inner.view.dom.setAttribute('role', 'textbox');
     inner.view.dom.setAttribute('aria-multiline', 'true');
     inner.view.dom.setAttribute('spellcheck', 'true');
-    toolbar = createToolbar(inner, { container: tools, sticky: false, items: [['bold', 'italic', 'underline', 'link']] });
+    toolbar = createToolbar(inner, { container: tools, sticky: false, items: [['bold', 'italic', 'underline'].map(id => ({ ...DEFAULT_ITEMS[id], isActive: ed => effectActive(ed.state, id, true) })).concat('link')] });
     // The first note edit starts its own undo group, even immediately after
     // a paste or a reference insertion at the same paragraph position.
     let firstEdit = true;

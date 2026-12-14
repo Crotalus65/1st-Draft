@@ -5,13 +5,14 @@ import { Decoration, DecorationSet } from 'prosemirror-view';
 import { Plugin } from 'prosemirror-state';
 
 const run = { class: 'fd-paragraph-run' };
-export const mixedParagraph = ':is(p,h1,h2,h3,h4,h5,h6,pre):has([data-type^="fd-c-"])';
+const styled = '[data-type^="fd-c-"],[data-type~="fd-inline-direct"]';
+export const mixedParagraph = ':is(p,h1,h2,h3,h4,h5,h6,pre):has(' + styled + ')';
 const cache = new WeakMap();
 function ranges(node) {
   if (cache.has(node)) return cache.get(node);
   const parts = [];
   if (node.isTextblock) {
-    const isNamed = child => child.marks.some(mark => mark.type.name === 'fdCharacter');
+    const isNamed = child => child.marks.some(mark => mark.type.name === 'fdCharacter' || mark.type.name === 'fdInlineDirect');
     if (node.children.some(isNamed))
       node.forEach((child, offset) => {
         if (child.isText && !isNamed(child)) parts.push([offset, offset + child.nodeSize]);
@@ -45,7 +46,7 @@ export function markTextRuns(root) {
     const plain = [];
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (!node.parentElement.closest('[data-type^="fd-c-"],sup[data-fd-note],.fd-paragraph-run'))
+      if (!node.parentElement.closest(styled + ',sup[data-fd-note],.fd-paragraph-run'))
         plain.push(node);
     }
     for (const node of plain) {

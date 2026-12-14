@@ -1,7 +1,7 @@
 // Native OpenDocument writer. Use the editing model (including notes), never a print snapshot.
 import { zipSync, strToU8 } from 'fflate';
 import { DOMParser as ModelParser } from 'prosemirror-model';
-import { getManifest, headingScales, mapped, resolved } from './style-catalog.js';
+import { getManifest, headingScales, mapped, resolved, effectKeys } from './style-catalog.js';
 import { annotatedJSON, commentsOf } from './comments.js';
 import { kindOf, numberNotes } from './note-labels.js';
 import { allowedNoteKeys, noteContinuation, styleDigest } from './odf-fidelity.js';
@@ -231,11 +231,13 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
     }
     return [pp, tp];
   }
-  function automatic(family, parent, pp = {}, tp = {}) {
+  const reverseRuns = {};
+  function automatic(family, parent, pp = {}, tp = {}, reversed = []) {
     if (!Object.keys(pp).length && !Object.keys(tp).length) return parent;
-    const key = JSON.stringify([family, parent, pp, tp]);
+    const key = JSON.stringify([family, parent, pp, tp, reversed]);
     if (styleCache.has(key)) return styleCache.get(key);
     const name = 'A' + (auto.length + 1);
+    if (reversed.length) reverseRuns[name] = reversed;
     auto.push(style(name, family, pp, tp, {}, parent));
     styleCache.set(key, name);
     return name;
@@ -422,8 +424,14 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
           throw Error('Unsupported text formatting: ' + mark.type);
       }
     }
+    // ODT styles have absolute values. Write each reversal as an automatic
+    // style on the run so other readers display it exactly as composed.
+    // The native style manifest preserves the rule for subsequent edits.
+    const effects = m.styles[named]?.effects;
+    const reversed = effects ? effectKeys.filter(key => effects[key] === 'reverse' && p[key] === undefined) : [];
+    for (const key of reversed) p[key] = !(ctx.paragraph ?? body)[key];
     const [, tp] = props(p, ctx.size, 'text'),
-      styleName = automatic('text', name, {}, tp);
+      styleName = automatic('text', name, {}, tp, reversed);
     if (styleName) value = tag('text:span', { 'text:style-name': styleName }, value);
     if (link)
       value = tag(
@@ -475,10 +483,11 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
     const [pp, tp] = props(direct, size);
     if (ctx.header) tp['fo:font-weight'] = 'bold';
     const name = automatic('paragraph', parent, pp, tp);
+    const paragraphProps = { ...(id ? resolved(id, m) : { ...body, bold: n.type === 'heading' || body.bold }), ...direct };
     const children =
       (ctx.taskBox != null ? checkbox(ctx.taskBox,direct.fontSizePt || size) : '') +
       (n.content || [])
-        .map((c) => inline(c, { width: ctx.width, size: direct.fontSizePt || size }))
+        .map((c) => inline(c, { width: ctx.width, size: direct.fontSizePt || size, paragraph: paragraphProps }))
         .join('');
     return tag(
       n.type === 'heading' ? 'text:h' : 'text:p',
@@ -830,6 +839,7 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
       tag('meta:generator', {}, '1st Draft ' + version) +
         tag('meta:user-defined',{'meta:name':'1st Draft styles'},esc(JSON.stringify({
           manifest:m,digest:await styleDigest(strToU8(styles)),
+          reverseRuns: Object.keys(reverseRuns).length ? reverseRuns : undefined,
           roles:Object.fromEntries(Object.entries(m.styles).map(([id,s])=>[id,s.role])),defaults:m.defaults
         }))) +
         (review.length ? tag('meta:user-defined',{'meta:name':'1st Draft review'},

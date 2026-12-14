@@ -1,10 +1,11 @@
 import { defaultExtensions, defineExtension } from 'stilo-editor';
 import { extendList, linkedListPlugin } from './list-styles.js';
+import { effectExtension, wordAtCursor } from './text-effects.js';
 import { textRunPlugin } from './style-runs.js';
 import { Plugin, TextSelection } from 'prosemirror-state';
 import { findWrapping, liftTarget } from 'prosemirror-transform';
 import { splitBlockAs, lift, wrapIn } from 'prosemirror-commands';
-import { getManifest, validId, mapped, cleanProps, declarations } from './style-catalog.js';
+import { getManifest, validId, mapped, cleanProps, declarations, inverseCSS } from './style-catalog.js';
 
 export function styleId(el, kind) {
   const prefix = 'fd-' + kind + '-';
@@ -29,7 +30,8 @@ export function directToken(props) {
 export function restoreDirect(root) {
   for (const el of root.querySelectorAll('[data-type*="fd-f-"]')) {
     const props = directProps(el);
-    if (props) el.style.cssText = declarations(props) + ';' + el.style.cssText;
+    if (props) el.style.cssText = declarations(props) + ';' +
+      (el.matches('p,h1,h2,h3,h4,h5,h6,pre') ? inverseCSS(props) + ';' : '') + el.style.cssText;
   }
 }
 function extendBlock(ext) {
@@ -63,7 +65,7 @@ function extendBlock(ext) {
               if (typeof dom[1] !== 'object' || Array.isArray(dom[1])) dom.splice(1, 0, {});
               dom[1]['data-type'] = tokens.join(' ');
               if (node.attrs.fdDirect)
-                dom[1].style = declarations(node.attrs.fdDirect) + ';' + (dom[1].style || '');
+                dom[1].style = declarations(node.attrs.fdDirect) + ';' + inverseCSS(node.attrs.fdDirect) + ';' + (dom[1].style || '');
               return dom;
             },
           },
@@ -95,20 +97,34 @@ export function currentCharacter(ed) {
 }
 export function setCharacter(ed, id) {
   const { state, view } = ed;
-  const { fdCharacter, code } = state.schema.marks;
+  const { fdCharacter, fdInlineDirect, code } = state.schema.marks;
   const type = id && id === mapped('inlineCode') ? code : fdCharacter;
   const mark = id ? type.create(type === fdCharacter ? { id } : null) : null;
   const tr = state.tr;
-  if (state.selection.empty) {
+  const word = wordAtCursor(state);
+  // Retain only the run's direct overrides when the named style changes.
+  function replace(marks, replacement) {
+    const local = { ...fdInlineDirect.isInSet(marks)?.attrs.props, ...fdCharacter.isInSet(marks)?.attrs.local };
+    let next = code.removeFromSet(fdInlineDirect.removeFromSet(fdCharacter.removeFromSet(marks)));
+    if (Object.keys(local).length) {
+      if (replacement?.type === fdCharacter) replacement = fdCharacter.create({ id, local });
+      else if (!replacement) next = fdInlineDirect.create({ props: local }).addToSet(next);
+    }
+    return replacement ? replacement.addToSet(next) : next;
+  }
+  if (state.selection.empty && !word) {
     if (!state.selection.$from.parent.type.allowsMarkType(type)) return false;
-    tr.removeStoredMark(fdCharacter);
-    tr.removeStoredMark(code);
-    if (mark && currentCharacter(ed) !== id) tr.addStoredMark(mark);
+    tr.setStoredMarks(replace(state.storedMarks ?? state.selection.$from.marks(), currentCharacter(ed) === id ? null : mark));
   } else {
-    for (const { $from, $to } of state.selection.ranges) {
-      tr.removeMark($from.pos, $to.pos, fdCharacter);
-      tr.removeMark($from.pos, $to.pos, code);
-      if (mark) tr.addMark($from.pos, $to.pos, mark);
+    const ranges = word ? [word] : state.selection.ranges.map(r => ({ from: r.$from.pos, to: r.$to.pos }));
+    for (const { from, to } of ranges) {
+      state.doc.nodesBetween(from, to, (node, pos, parent) => {
+        if (!node.isText || !parent.type.allowsMarkType(type)) return;
+        const start = Math.max(from, pos), end = Math.min(to, pos + node.nodeSize);
+        const next = replace(node.marks, mark);
+        for (const old of node.marks) if (!old.isInSet(next)) tr.removeMark(start, end, old);
+        for (const item of next) if (!item.isInSet(node.marks)) tr.addMark(start, end, item);
+      });
     }
   }
   view.dispatch(tr.scrollIntoView());
@@ -217,7 +233,7 @@ export function styledExtensions(manuscript = false) {
         return { ...nodes, doc: { ...nodes.doc, attrs: { ...nodes.doc.attrs, comments: { default: [] }, noteSettings: { default: null } } } };
       } } };
     }
-    return ['paragraph', 'heading', 'codeBlock'].includes(e.name) ? extendBlock(e) : e;
+    return ['paragraph', 'heading', 'codeBlock'].includes(e.name) ? extendBlock(e) : effectExtension(e, !manuscript);
   });
   exts.push(
     defineExtension({

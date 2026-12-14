@@ -65,7 +65,7 @@ export function makeEntry(doc, attrs, number, editable) {
   const body = doc.createElement('div');
   body.className = 'fd-endnote-text';
   body.innerHTML = attrs.html || '<p></p>';
-  if (editable && attrs.html?.includes('fd-c-')) markTextRuns(body);
+  if (editable && /fd-c-|fd-inline-direct/.test(attrs.html)) markTextRuns(body);
   li.append(body);
   const controls = doc.createElement('div');
   controls.className = 'fd-note-actions';

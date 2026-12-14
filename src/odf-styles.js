@@ -186,7 +186,11 @@ export function odfStyles(docs, metadata = {}) {
     };
     // A character style of 1st Draft's own that follows its paragraph (1.0.0)
     // is written as only what it turns on. Its file says which ones they are.
-    if (kind === 'character' && metadata.manifest?.styles?.[id]?.follow === true) manifest.styles[id].follow = true;
+    if (kind === 'character') {
+      const saved = metadata.manifest?.styles?.[id];
+      if (saved?.follow === true) manifest.styles[id].follow = true;
+      if (saved?.effects) manifest.styles[id].effects = saved.effects;
+    }
     ids.set(def, id);
     // Writer's and TextMaker's own "Body Text" (Text body) is a style of its
     // own; the default paragraph style it is based on then keeps its own

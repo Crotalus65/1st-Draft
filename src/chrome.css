@@ -116,6 +116,10 @@
 .fd-style-group legend + * { clear: both; }
 .fd-style-row { display: grid; gap: 6px 12px; }
 .fd-style-row + .fd-style-row { margin-top: 7px; }
+.fd-style-hint.fd-effect-hint { margin-top: 7px; }
+@media (max-width: 450px) {
+  .fd-style-row.fd-effects, .fd-style-colors .fd-color-fields { grid-auto-flow: row; grid-template-columns: 1fr; }
+}
 .fd-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .fd-font-row { grid-template-columns: minmax(0, 2.2fr) minmax(75px,1fr); }
 .fd-triple { grid-template-columns: repeat(3,minmax(0,1fr)); }

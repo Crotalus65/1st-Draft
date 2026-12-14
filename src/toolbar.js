@@ -1,6 +1,8 @@
 // The glyphs are local copies of Microsoft's Fluent UI System Icons (Regular).
 // Stilo keeps ownership of commands, shortcuts, selection state and menus.
 import { DEFAULT_ITEMS, en } from 'stilo-editor/ui';
+import { effectActive } from './text-effects.js';
+import { effectKeys } from './style-catalog.js';
 import glyphs from './fluent-icons.json';
 
 // The editor's own names for two commands differed from the names the menus,
@@ -29,6 +31,7 @@ function icon(name) {
 
 export function fluentItem(item) {
   let spec = typeof item === 'string' ? DEFAULT_ITEMS[item] : item;
+  if (effectKeys.includes(spec.id)) spec = { ...spec, isActive: ed => effectActive(ed.state, spec.id) };
   if (Object.hasOwn(SHORTCUTS, spec.id)) spec = { ...spec, shortcut: SHORTCUTS[spec.id] };
   if (spec.id === 'textAlign') return {
     ...spec,

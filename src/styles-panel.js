@@ -1,6 +1,6 @@
 // The style catalog belongs to the document. The name applies a style,
 // while the two commands below it act on that specific definition.
-import { builtInProps, cleanProps, stylePreviewCSS, follows, getManifest, mapped, resolved, setStyleProps } from './style-catalog.js';
+import { builtInProps, cleanProps, stylePreviewCSS, follows, getManifest, mapped, characterProps, effectKeys, setEffect, setStyleProps } from './style-catalog.js';
 import { currentCharacter, currentParagraph, setCharacter, setParagraph } from './named-styles.js';
 import { matchTarget, paragraphBlocks, updateStyleToMatch, styleValues } from './paragraph-format.js';
 import { pt } from './units.js';
@@ -26,7 +26,9 @@ function characterSample(state, target) {
     if (!node.isText) { if (node.isLeaf) mixed = true; return; }
     const mark = name => node.marks.find(m => m.type.name === name);
     const named = mark('fdCharacter')?.attrs.id || (mark('code') && mapped('inlineCode'));
-    const inline = { ...(named ? resolved(named) : {}), ...mark('fdInlineDirect')?.attrs.props };
+    const style = getManifest().styles[named];
+    const inline = { ...(style ? characterProps(style, base) : {}), ...mark('fdInlineDirect')?.attrs.props,
+      ...mark('fdCharacter')?.attrs.local };
     const text = mark('textStyle')?.attrs;
     if (text?.fontFamily) inline.fontFamily = text.fontFamily.replace(/^(['"])(.*)\1$/, '$2');
     if (text?.fontSize) inline.fontSizePt = pt(text.fontSize, inline.fontSizePt || base.fontSizePt);
@@ -42,9 +44,14 @@ function characterSample(state, target) {
       delete props.fontFamily;
       delete props.fontSizePt;
     }
-    sample = { signature, props };
+    const modes = {};
+    for (const key of effectKeys) {
+      const reversed = style?.effects?.[key] === 'reverse' && actual[key] !== base[key];
+      modes[key] = reversed ? 'reverse' : follows(target) && inline[key] === undefined ? 'inherit' : actual[key] ? 'on' : 'off';
+    }
+    sample = { signature, props, modes };
   });
-  return mixed ? null : sample?.props;
+  return mixed ? null : sample;
 }
 
 export function attachStylesPanel(editor, { edit, confirm, changed, status, onClosed }) {
@@ -69,9 +76,13 @@ export function attachStylesPanel(editor, { edit, confirm, changed, status, onCl
         commit = () => { style.props = props; };
       }
     } else {
-      const props = characterSample(editor.state, style);
-      if (!props) return status('Select text with uniform formatting in one paragraph.');
-      commit = () => setStyleProps(id, props);
+      const sample = characterSample(editor.state, style);
+      if (!sample) return status('Select text with uniform formatting in one paragraph.');
+      commit = () => {
+        setStyleProps(id, sample.props);
+        if (style.role !== 'inlineCode')
+          for (const key of effectKeys) setEffect(style, key, sample.modes[key]);
+      };
     }
     confirm(style.name, () => { commit(); changed(); }, style.kind);
   }

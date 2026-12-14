@@ -191,7 +191,13 @@ export function normalize(raw) {
     };
     // A character style may follow its paragraph (1.0.0; see followedProps).
     // Inline Code may not: code is code wherever it stands.
-    if (kind === 'character' && styles[id].role !== 'inlineCode' && item.follow === true) styles[id].follow = true;
+    if (kind === 'character' && styles[id].role !== 'inlineCode') {
+      if (item.follow === true) styles[id].follow = true;
+      for (const key of effectKeys) {
+        const mode = item.effects?.[key];
+        if (['inherit', 'off', 'on', 'reverse'].includes(mode)) setEffect(styles[id], key, mode);
+      }
+    }
   }
   if (!(raw.version >= styleFormat)) flattenOlderStyles(styles, entries);
   // Two styles of one kind never share a name (3.7.2): the Styles dialog
@@ -210,6 +216,7 @@ export function normalize(raw) {
     if (styles[id]?.role === role && role !== 'paragraph') defaults[role] = id;
   return { version: styleFormat, styles, defaults };
 }
+export const effectKeys = ['bold', 'italic', 'underline'];
 const baseSet = normalize(base);
 // Body Text alone: what a document brought in from Word starts with, so its
 // own heading styles are not listed beside the built-in ones (3.11.0).
@@ -250,7 +257,33 @@ export function ensureEndnoteStyle() {
   manifest.defaults.note = id;
   return true;
 }
-// A character style that follows its paragraph (1.0.0, `follow: true`) is
+// Legacy sheets use true for On. An unchecked box meant Inherit in a
+// following style, Off in a fixed style. Only explicit exceptions need
+// additional data, and old files remain valid without a format migration.
+export function effectMode(style, key) {
+  return style.effects?.[key] ?? (style.props[key] ? 'on' : style.follow ? 'inherit' : 'off');
+}
+export function setEffect(style, key, mode) {
+  if (mode === 'on') style.props[key] = true;
+  else delete style.props[key];
+  if (mode !== 'on') (style.effects ??= {})[key] = mode;
+  else if (style.effects) {
+    delete style.effects[key];
+    if (!Object.keys(style.effects).length) delete style.effects;
+  }
+}
+// Resolve a named character style in its actual paragraph. With no paragraph
+// return just its static properties for the CSS, ODT and DOCX definitions.
+export function characterProps(style, paragraph) {
+  const props = follows(style) ? followedProps(style.props) : { ...textDefaults, ...style.props };
+  for (const key of effectKeys) {
+    const mode = effectMode(style, key);
+    if (mode === 'inherit' || (mode === 'reverse' && !paragraph)) delete props[key];
+    else props[key] = mode === 'reverse' ? !paragraph[key] : mode === 'on';
+  }
+  return props;
+}
+// A legacy character style that follows its paragraph (1.0.0, `follow: true`) is
 // only what it turns on: bold, italic, underline, a text color, a background.
 // The font, the size and whatever it leaves alone are the paragraph's, so an
 // italic style in a bold heading is bold italic at the heading's size. On
@@ -268,13 +301,22 @@ export function followedProps(props = {}) {
 export function resolved(id, m = manifest) {
   const style = m.styles[id];
   if (!style) return {};
-  return follows(style) ? followedProps(style.props) : { ...builtInProps(style.kind), ...style.props };
+  return style.kind === 'character' ? characterProps(style) : { ...paragraphDefaults, ...style.props };
 }
 const SCREEN_MONOSPACE = 'Consolas, "Courier New", monospace';
 // Font menus store family names as users see them. Some names (Source Serif 4,
 // for example) need quotes in CSS. Existing CSS fallback lists stay intact.
 export function cssFontFamily(value) {
   return CSS.supports('font-family', value) ? value : JSON.stringify(value);
+}
+// Custom properties carry the inverse of the enclosing paragraph's
+// formatting. They also work in standalone HTML and update on style edits.
+export function inverseCSS(p) {
+  const css = [];
+  if (p.bold !== undefined) css.push('--fd-inverse-bold: ' + (p.bold ? 'normal' : 'bold'));
+  if (p.italic !== undefined) css.push('--fd-inverse-italic: ' + (p.italic ? 'normal' : 'italic'));
+  if (p.underline !== undefined) css.push('--fd-inverse-underline: ' + (p.underline ? 'none' : 'underline'));
+  return css.join('; ');
 }
 export function declarations(p, screenColors = false) {
   const d = [];
@@ -331,7 +373,8 @@ function themeColor(style, p) {
 export function stylePreviewCSS(id, m = manifest) {
   const style = m.styles[id];
   if (!style) return '';
-  const p = follows(style) ? { ...resolved('body', m), ...resolved(id, m) } : resolved(id, m);
+  const body = resolved('body', m);
+  const p = style.kind === 'character' ? { ...body, ...characterProps(style, body) } : resolved(id, m);
   const { fontFamily, fontSizePt, bold, italic, underline, color, background } = p;
   const css = [declarations({ fontFamily, bold, italic, underline, color, background }, true),
     'font-size: clamp(9pt, ' + fontSizePt + 'pt, var(--fd-preview-max, 24pt))'];
@@ -358,10 +401,17 @@ export function cssFromManifest(m = manifest, screenColors = false) {
     // A paragraph that holds a character style draws its underline run by
     // run (style-runs.js). A style that follows its paragraph takes that
     // underline too, unless it underlines by itself.
-    const underlined = follows(s) && !p.underline ? 'text-decoration-line: var(--fd-run-decoration, none)' : '';
+    const effects = [];
+    if (s.kind === 'paragraph') effects.push(inverseCSS(p));
+    else {
+      if (s.effects?.bold === 'reverse') effects.push('font-weight: var(--fd-inverse-bold, bold)');
+      if (s.effects?.italic === 'reverse') effects.push('font-style: var(--fd-inverse-italic, italic)');
+      if (s.effects?.underline === 'reverse') effects.push('text-decoration-line: var(--fd-inverse-underline, underline)');
+      else if (p.underline === undefined) effects.push('text-decoration-line: var(--fd-run-decoration, none)');
+    }
     const theme = screenColors && themeColor(s, p);
     const themed = theme ? '; ' + (s.role === 'quote' ? 'border-left-color' : 'background-color') + ': ' + theme : '';
-    return [declarations(p, screenColors), underlined].filter(Boolean).join('; ') + normalLeading + boxed + themed;
+    return [declarations(p, screenColors), ...effects].filter(Boolean).join('; ') + normalLeading + boxed + themed;
   };
   const lines = [listMarkerCSS, root + 'p { ' + css('body') + ' }'];
   const textBase = { ...resolved('body', m) };
@@ -377,10 +427,10 @@ export function cssFromManifest(m = manifest, screenColors = false) {
     'spaceAfterEm',
   ])
     delete textBase[k];
-  lines.push('.stilo-content { ' + declarations(textBase, screenColors) + ' }');
+  lines.push('.stilo-content { ' + declarations(textBase, screenColors) + '; ' + inverseCSS(textBase) + ' }');
   headingScales.forEach((n, i) =>
     lines.push(
-      root + 'h' + (i + 1) + ' { font-size:' + n + 'em; font-weight:bold; margin:.6em 0 .25em }',
+      root + 'h' + (i + 1) + ' { font-size:' + n + 'em; font-weight:bold; --fd-inverse-bold:normal; margin:.6em 0 .25em }',
     ),
   );
   // A list marker and a checkbox are siblings of the paragraph. Style them
@@ -473,7 +523,7 @@ export function cssFromManifest(m = manifest, screenColors = false) {
       lines.push(root + 'pre:not([data-type*="fd-p-"]) { ' + declarations({ background: p.background ?? null }, true) + ' }');
   }
   lines.push(root + mixedParagraph + ' { text-decoration-line: none !important }',
-    root + '.fd-paragraph-run { text-decoration-line: var(--fd-run-decoration, none) }');
+    root + '.fd-paragraph-run, ' + root + '[data-type~="fd-inline-direct"] { text-decoration-line: var(--fd-run-decoration, none) }');
   // Direct toolbar marks are serialized outside the named character span by Stilo.
   for (const [outer, property] of [
     ['strong', 'font-weight'],

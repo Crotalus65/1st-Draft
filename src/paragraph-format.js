@@ -77,8 +77,13 @@ export function runFormat(node, size = 12) {
   node.forEach((child) => { if (child.isText && child.text.trim()) texts.push(child); });
   const props = {};
   if (!texts.length) return props;
-  for (const key of markKeys)
-    if (texts.every((t) => t.marks.some((m) => m.type.name === key))) props[key] = true;
+  for (const key of markKeys) {
+    const values = texts.map(t => {
+      const mark = type => t.marks.find(m => m.type.name === type);
+      return mark(key) ? true : mark('fdCharacter')?.attrs.local?.[key] ?? mark('fdInlineDirect')?.attrs.props[key];
+    });
+    if (values[0] !== undefined && values.every(v => v === values[0])) props[key] = values[0];
+  }
   const ts = (t) => t.marks.find((m) => m.type.name === 'textStyle')?.attrs || {};
   for (const [key, attr] of Object.entries(textStyleKeys)) {
     const value = ts(texts[0])[attr];
@@ -111,6 +116,21 @@ export function stripRuns(tr, pos, keys) {
   const from = pos + 1, to = pos + node.nodeSize - 1, schema = tr.doc.type.schema;
   for (const key of markKeys)
     if (keys.includes(key) && schema.marks[key]) tr.removeMark(from, to, schema.marks[key]);
+  const effects = markKeys.filter(key => keys.includes(key));
+  if (effects.length) tr.doc.nodesBetween(from, to, (child, at) => {
+    if (!child.isText) return;
+    for (const mark of child.marks) {
+      const named = mark.type === schema.marks.fdCharacter;
+      if (!named && mark.type !== schema.marks.fdInlineDirect) continue;
+      const props = { ...(named ? mark.attrs.local : mark.attrs.props) };
+      if (!effects.some(key => key in props)) continue;
+      for (const key of effects) delete props[key];
+      const end = at + child.nodeSize, any = Object.keys(props).length;
+      tr.removeMark(at, end, mark);
+      if (named || any) tr.addMark(at, end, mark.type.create(named
+        ? { id: mark.attrs.id, local: any ? props : null } : { props }));
+    }
+  });
   const attrs = Object.entries(textStyleKeys).filter(([key]) => keys.includes(key)).map(([, a]) => a);
   const textStyle = schema.marks.textStyle;
   if (!attrs.length || !textStyle) return;

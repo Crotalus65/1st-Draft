@@ -8,7 +8,7 @@ import {
   applyStyles,
   newId,
   roles,
-  stylePreviewCSS,
+  stylePreviewCSS, effectMode, setEffect,
 } from './style-catalog.js';
 export * from './style-catalog.js';
 
@@ -94,8 +94,8 @@ export function formatFields(form, props, defaults, { para, getFonts, spacing, i
     checkbox(line, 'Use the paragraph’s font and size', following, tick => follow.set(tick.checked), 'follow');
     line.querySelector('input').setAttribute('aria-describedby', 'fd-follow-hint');
     line.append(element('p', { class: 'fd-style-hint', id: 'fd-follow-hint', text: following
-      ? 'Text in this style takes its font and size from its paragraph, and keeps the paragraph’s bold, italic, underline and color unless the style sets its own.'
-      : 'Text in this style looks the same in every paragraph.' }));
+      ? 'Font and size follow the paragraph. Choose how each effect behaves below.'
+      : 'Choose a font and size for this character style.' }));
   }
   const fontRow = row(type, 'fd-font-row');
   const font = select(fontRow, 'Font', [], '', (value) => {
@@ -130,9 +130,15 @@ export function formatFields(form, props, defaults, { para, getFonts, spacing, i
     size.placeholder = FROM_PARAGRAPH;
     size.disabled = true;
   }
-  const toggles = row(type, 'fd-style-toggles');
-  for (const [key, label] of [['bold', 'Bold'], ['italic', 'Italic'], ['underline', 'Underline']])
-    checkbox(toggles, label, props[key] ?? defaults[key], (tick) => { props[key] = tick.checked; }, key);
+  const toggles = row(type, follow ? 'fd-triple fd-effects' : 'fd-style-toggles');
+  for (const [key, label] of [['bold', 'Bold'], ['italic', 'Italic'], ['underline', 'Underline']]) {
+    if (follow) {
+      select(toggles, label, [['inherit', 'Inherit'], ['on', 'Always on'], ['off', 'Always off'], ['reverse', 'Reverse']],
+        effectMode(follow.style, key), value => setEffect(follow.style, key, value), key);
+    } else checkbox(toggles, label, props[key] ?? defaults[key], (tick) => { props[key] = tick.checked; }, key);
+  }
+  if (follow) type.append(element('p', { class: 'fd-style-hint fd-effect-hint',
+    text: 'Inherit keeps the paragraph setting. Reverse switches it on or off for the styled text.' }));
   if (para) {
     const layout = group(form, 'Paragraph layout');
     const alignment = row(layout, 'fd-pair');
@@ -288,7 +294,7 @@ export function openStylesDialog({
     }
     // Inline Code is left as it is: code looks like code in any paragraph.
     const follow = para || s.role === 'inlineCode' ? null : {
-      on: s.follow === true,
+      style: s, on: s.follow === true,
       set(on) {
         if (on) s.follow = true;
         else delete s.follow;

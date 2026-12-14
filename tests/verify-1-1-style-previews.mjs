@@ -112,7 +112,7 @@ try {
   await newCharacter.click();
   assert.equal(await name.inputValue(), 'New character style');
   await name.fill('Emphasis');
-  await dialog.locator('[data-field=italic]').check();
+  await dialog.locator('[data-field=italic]').selectOption('on');
   await ok.click();
   await newCharacter.click();
   assert.equal(await name.inputValue(), 'New character style');

@@ -1,4 +1,4 @@
-# 1st Draft 1.1.1
+# 1st Draft 1.2.0
 
 1st Draft is a portable Windows x64 word processor for first drafts. Each manuscript opens in its own continuous editing window. OpenDocument Text (.odt) is the native file format.
 
@@ -94,19 +94,36 @@ With the **Default** style setting, a new document starts with seven styles. **B
 
 **Code Block** keeps text exactly as you type it, in a monospace font, with every space and line break. Choose it from a Style menu, press **Ctrl+Alt+C**, or type three backticks and a space at the start of a paragraph. Enter starts a new line of code. To leave the block, press Enter on an empty last line (Enter twice at the end of the code), and typing continues in Body Text below it. **Ctrl+Alt+C** a second time turns the lines of code back into ordinary paragraphs. Bold, italic and the other character formatting are not used inside a code block.
 
-To start each new document with your own styles, choose **File → Settings → General → Styles for new documents → Choose .1stS file…** and then **OK**. Keep the file in the portable **Styles** folder if you move the application between computers. Choose **Default (Body Text, Heading 1 to 4, Block Quote and Code Block)** to switch back. Opening a saved manuscript restores its own styles. Open **Styles → Paragraph Styles…** or **Styles → Character Styles…** to create, rename, change or delete a style. Each dialog stages edits until you choose **OK**. The toolbar has one style dropdown with a **Character Styles** divider. Apply a paragraph style anywhere in a paragraph or across a selection. Select words to apply a character style, or choose one at the insertion point before typing. Clear Formatting removes character formatting.
+To start each new document with your own styles, choose **File → Settings → General → Styles for new documents → Choose .1stS file…** and then **OK**. Keep the file in the portable **Styles** folder if you move the application between computers. Choose **Default (Body Text, Heading 1 to 4, Block Quote and Code Block)** to switch back. Opening a saved manuscript restores its own styles. Open **Styles → Paragraph Styles…** or **Styles → Character Styles…** to create, rename, change or delete a style. Each dialog stages edits until you choose **OK**. The toolbar has one style dropdown with a **Character Styles** divider. Apply a paragraph style anywhere in a paragraph or across a selection. Apply a character style to the selection or the word under the cursor. Between words, choose a character style before typing. Clear Formatting removes character formatting.
 
 **New** in **Paragraph Styles** starts with 1st Draft’s built-in 12 pt system font, regular weight and plain text, left aligned with 0.6 em of space after each paragraph. **Default** refers to these built-in settings. Changes to Body Text or any other named style affect only text assigned to that style. Use the Bold, Italic and Underline checkboxes to change emphasis. The Font menu shows up to eleven rows and scrolls through the remaining fonts from your chosen source.
 
-A character style marks words inside a paragraph. **New** in **Character Styles** starts with **Use the paragraph’s font and size** ticked. A style like that adds what you turn on (bold, italic, underline, a text color, a background) and takes everything else from the paragraph the words are in: the font, the size, and the paragraph’s own bold, italic, underline and color wherever the style does not set its own. An italic character style is italic in Body Text, and bold italic at the heading’s size in a heading. While the box is ticked, **Font** and **Size** read **Paragraph’s** and cannot be changed.
+### Formatting a word inside a paragraph
 
-Untick the box for a character style that looks the same in every paragraph, such as a small monospace label. Font and Size can then be set, and whatever is left empty is the built-in **Default**. A font and size the style had before the box was ticked come back. Character styles made before version 1.0.0 are of this second kind, and they stay as they were until you tick the box. In the **Academic** and **Typewriter** style sets that come with 1st Draft, **Inline Heading** and **Underlined Emphasis** have the box ticked. Saved as ODT or exported to Word, a style that follows its paragraph is a character style that sets only what it turns on, which is how Writer and Word treat character styles themselves.
+Click inside a word and press **Ctrl+I** to switch italics on or off for that word. **Ctrl+B** and **Ctrl+U** do the same for bold and underline. The Format menu, toolbar and Control Panel use the same rules. The buttons show the formatting in effect, including attributes supplied by a style. If you select text, only that selection changes. A mixed selection becomes uniformly formatted on the first press. At a word boundary or in a blank paragraph, the command sets the formatting for what you type next.
+
+For example, in an italic Heading 3, click inside *lex* and press **Ctrl+I**. The heading now reads *On* lex *and law*. The word keeps the heading’s font, size, weight and color. Press **Ctrl+I** again to let the word follow the heading. Each attribute is independent. A manual change takes priority over a character style, which in turn takes priority over the paragraph.
+
+### Character styles
+
+Choose **New Character Style…** in the Styles tab or **Styles → Character Styles… → New**. A new style starts with **Use the paragraph’s font and size** ticked. Untick it to choose a separate font and size. The style remembers those choices when you tick the box again. Each of **Bold**, **Italic** and **Underline** has four settings.
+
+- **Inherit** keeps the paragraph’s setting.
+- **Always on** applies the effect in every paragraph.
+- **Always off** removes the effect in every paragraph.
+- **Reverse** turns the effect on where the paragraph has it off, and off where the paragraph has it on.
+
+For Latin words, name the style **Latin**, leave the font and size box ticked and set **Italic** to **Reverse**. Leave **Bold** and **Underline** at **Inherit**. Apply Latin to a word in ordinary text and it appears italic. If you change the paragraph to an italic heading, that same word becomes upright. Saving and reopening the ODT keeps the rule. Existing character styles retain their previous behavior.
+
+### Shading and highlighting
+
+For a colored paragraph, choose **Styles → Paragraph Styles…**, select the style and set **Colors → Paragraph shading**. The fill extends across the paragraph, and the style picker previews it behind the name. For color behind selected words, use **Text highlighting** in a character style or the toolbar highlighter. Highlighting every word and choosing **Update Style to Match** for a paragraph style leaves the paragraph shading unchanged.
 
 **Inline code** is for a few words of code inside a sentence. Select them and press **Ctrl+E**, or type a backtick before and after them. They are shown in small monospace type on gray, in any paragraph. Code that arrives in a Markdown file brings an **Inline Code** character style with it, which you can change in **Character Styles…** and choose from the Style menus. It is the one character style without the box: code looks like code wherever it stands.
 
 At the end of a nonempty paragraph with an assigned style, Enter continues the same style, including a quotation’s. A paragraph’s own formatting (see below) continues too. Select **Body Text** from the toolbar when you want to return to ordinary prose. Headings and quotations return there by themselves. Enter at the end of a heading starts **Body Text**, whether the heading came from the Style menu, from **#** or from **Ctrl+Alt+1**, and Enter in the middle of a heading splits it into two headings. Enter on an empty line of a quotation takes the line out of the quotation and makes it Body Text. Lists keep their usual editing keys.
 
-The **Paragraph role** can identify an ordinary paragraph, a heading at level 1 through 6, a block quotation, a code block, or endnote text. Several styles can share a role. **Default for this role** selects which one an unstyled incoming heading, quotation, code block or endnote uses. A structural heading or quotation can also stand on its own. A quotation gets its style’s space before and after as a whole. When the default quotation style has a border color and no background, as Block Quote does, one rule runs unbroken beside the whole quotation, including a list or a second quotation inside it. A document title can be an ordinary paragraph style, leaving Heading 1 available for section headings. Use a negative **First line (em)** together with a positive left indent for a hanging bibliography entry. Text, background and paragraph border colors use the same palette as the toolbar.
+The **Paragraph role** can identify an ordinary paragraph, a heading at level 1 through 6, a block quotation, a code block, or endnote text. Several styles can share a role. **Default for this role** selects which one an unstyled incoming heading, quotation, code block or endnote uses. A structural heading or quotation can also stand on its own. A quotation gets its style’s space before and after as a whole. When the default quotation style has a border color and no background, as Block Quote does, one rule runs unbroken beside the whole quotation, including a list or a second quotation inside it. A document title can be an ordinary paragraph style, leaving Heading 1 available for section headings. Use a negative **First line (em)** together with a positive left indent for a hanging bibliography entry. Text color, paragraph shading and border color use the same palette as the toolbar.
 
 ### Clone Formatting
 
@@ -247,6 +264,8 @@ The theme preset check uses the supplied **Themes** folder and Poppler’s **pdf
 The print check writes four PDFs to its own output folder and reports its path. Run **python tests/verify-print-layout.py** with that folder to measure the paper, margins, footer positions and page breaks. It uses Poppler’s **pdftotext**. To compare a draft exported to PDF with the same draft sent through a PDF printer at 100% on Letter, pass **--compare-native** followed by both filenames.
 
 **tests/verify-1-1-style-previews.mjs** compares the menus and Styles panel with the manuscript, including changes to a style and both buttons for creating styles.
+
+**tests/verify-1-2.mjs** checks word and selection formatting, manual overrides, character effects, paragraph shading, text highlighting, style updates, ODT reopening and Word export.
 
 **tests/verify-1-1.mjs** checks the side panels, paragraph and character style actions, searches and replacements across the manuscript and both note types, Undo and Redo, reopening the saved ODT and the layout of the blank window after **Ctrl+W**.
 

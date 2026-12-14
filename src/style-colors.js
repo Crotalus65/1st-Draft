@@ -1,6 +1,5 @@
 import { DEFAULT_PALETTE, en } from 'stilo-editor/ui';
 
-const LABELS = { color: 'Text color', background: 'Background', borderColor: 'Border color' };
 const hexColor = value => {
   const match = /^#?([a-f0-9]{3}|[a-f0-9]{6})$/i.exec(value.trim());
   if (!match) return null;
@@ -14,6 +13,7 @@ const hexColor = value => {
 // its paragraph comes from when it has none of its own (1.0.0): there is no
 // default color then, and no background means none.
 export function styleColors(props, defaults, paragraph, inherit = null, following = null) {
+  const LABELS = { color: 'Text color', background: paragraph ? 'Paragraph shading' : 'Text highlighting', borderColor: 'Border color' };
   const section = document.createElement('section');
   section.className = 'fd-style-colors';
   section.setAttribute('aria-label', 'Style colors');

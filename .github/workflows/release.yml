@@ -37,7 +37,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - name: Check the editor on Windows
-        run: npm test -- verify-1-1
+        run: npm test -- verify-1-1 verify-1-2
       - name: Build the portable executable
         run: npm run dist -- --publish never
       - run: node build/archive.mjs

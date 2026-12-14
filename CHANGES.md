@@ -1,3 +1,10 @@
+# Changes in 1.2.0
+
+- **Override formatting one word at a time.** Click inside a word and press Ctrl+I, Ctrl+B or Ctrl+U to switch italics, bold or underline on or off, even when a style supplies that formatting. Select text to change only the selection. At a word boundary the command applies to your next typing.
+- **Character styles gain four choices for each effect.** Choose Inherit, Always on, Always off or Reverse. For example, a Latin style with Italic set to Reverse makes a word italic in ordinary prose and upright in an italic heading. Existing styles keep their appearance.
+- **Paragraph shading and Text highlighting** have distinct labels. Shading fills the paragraph and appears in its style preview. Highlighting follows the words.
+- **Update Style to Match** recognizes formatting you explicitly switch off. ODT files retain the character style rules and manual exceptions, and Word export carries the resulting formatting.
+
 # Changes in 1.1.1
 
 - **Style names preview their formatting.** After you update a paragraph style, its name shows the same text color, italics, weight, underline, font, background, alignment and left rule in the toolbar menu, Control Panel and Styles tab. The style editor also previews changes before you save them. Preview sizes are limited to keep the controls readable. The manuscript keeps its full formatting.

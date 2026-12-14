@@ -4,7 +4,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { DOMSerializer } from 'prosemirror-model';
 import { all, attr, child, is, ns, odfStyles, pt } from './odf-styles.js';
 import { toBase64 } from './base64.js';
-import { cleanProps, builtInProps, follows, followedProps } from './style-catalog.js';
+import { cleanProps, builtInProps, characterProps, effectKeys } from './style-catalog.js';
 import { readFidelity, styleDigest } from './odf-fidelity.js';
 import { newListId } from './list-styles.js';
 import { textIndex } from './comments.js';
@@ -338,19 +338,26 @@ export async function importODT(input, schema) {
         const direct = { ...c.direct, ...(r.id ? r.direct : r.props) };
         const local = { ...c.local };
         if (named) {
-          // What the style alone gives the run; any difference is the run's
-          // own. A style that follows its paragraph (1.0.0) gives it the
-          // paragraph's look and what the style turns on.
+          // Resolve character effects in the current paragraph before
+          // comparing the run's own formatting with its style.
           const style = model.manifest.styles[named];
-          const normal = follows(style) ? { ...c.paragraph, ...followedProps(style.props) }
-            : { ...builtInProps('character'), ...style.props };
+          const normal = { ...c.paragraph, ...characterProps(style, c.paragraph) };
+          // A synthetic ODT reversal must not become a permanent toolbar
+          // mark when the heading later becomes ordinary body text.
+          const reversed = nativeStyles && savedStyles.reverseRuns?.[name];
+          if (Array.isArray(reversed)) for (const key of effectKeys)
+            if (reversed.includes(key) && style.effects?.[key] === 'reverse' && direct[key] === normal[key])
+              delete direct[key];
           for (const key of runKeys) {
-            if (key in effective && effective[key] !== normal[key]) local[key] = effective[key];
+            // Keep an explicit Off even if a subsequent style change
+            // happened to give it the same appearance at save time.
+            if (nativeStyles && direct[key] === false && effectKeys.includes(key)) local[key] = false;
+            else if (key in effective && effective[key] !== normal[key]) local[key] = effective[key];
             else delete local[key];
           }
         } else {
           for (const key of ['bold', 'italic', 'underline', 'color', 'background'])
-            if (key in direct && !direct[key] && c.paragraph[key]) local[key] = direct[key];
+            if (key in direct && !direct[key] && (c.paragraph[key] || (nativeStyles && effectKeys.includes(key)))) local[key] = direct[key];
             else delete local[key];
         }
         c = {

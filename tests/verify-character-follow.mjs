@@ -37,8 +37,8 @@ async function ready(page) {
   await page.waitForTimeout(300);
   return page;
 }
-const TICKED = 'Text in this style takes its font and size from its paragraph, and keeps the paragraph’s bold, italic, underline and color unless the style sets its own.';
-const UNTICKED = 'Text in this style looks the same in every paragraph.';
+const TICKED = 'Font and size follow the paragraph. Choose how each effect behaves below.';
+const UNTICKED = 'Choose a font and size for this character style.';
 // The three styles of parts 2 and 3. Emphasis follows, and holds a font and
 // size (serif, 30 pt) that are ignored while it does. Marker follows and sets a color, a
 // background and underline. Keyword is the other kind.
@@ -110,7 +110,7 @@ try {
     return {
       box: q('[data-field=follow]') ? q('[data-field=follow]').checked : null, hint: q('.fd-style-hint')?.textContent ?? null,
       font: [font.value, font.selectedOptions[0]?.text, font.disabled, font.options.length].join('|'), size: [size.value, size.placeholder, size.disabled].join('|'),
-      toggles: ['bold', 'italic', 'underline'].map(key => q('[data-field=' + key + ']').checked).join(),
+      toggles: ['bold', 'italic', 'underline'].map(key => q('[data-field=' + key + ']').value).join(),
       colors: [...d.querySelectorAll('.fd-color-trigger')].map(button => button.getAttribute('aria-label')).join(' / '),
     };
   });
@@ -128,7 +128,7 @@ try {
   check('and says what that means', now.hint === TICKED, now.hint);
   check('Font and Size read “Paragraph’s” and cannot be changed', now.font === '|Paragraph’s|true|1' && now.size === '|Paragraph’s|true', JSON.stringify(now));
   check('Nothing is turned on yet, the text color is the paragraph’s and there is no background',
-    now.toggles === 'false,false,false' && now.colors === 'Text color, Paragraph’s / Background, None', JSON.stringify(now));
+    now.toggles === 'inherit,inherit,inherit' && now.colors === 'Text color, Paragraph’s / Text highlighting, None', JSON.stringify(now));
   check('The box sits in Typography, above Font', await dialog.evaluate(d => {
     const group = d.querySelector('[data-field=follow]').closest('fieldset'), font = d.querySelector('[data-field=fontFamily]');
     return group.querySelector('legend').textContent === 'Typography' && group.contains(font)
@@ -146,7 +146,7 @@ try {
   check('and a background one way, to None', await clearButtons() === 'None', await clearButtons());
   await page.keyboard.press('Escape');
   await dialog.locator('#fd-style-name').fill('Emphasis');
-  await dialog.locator('[data-field=italic]').check();
+  await dialog.locator('[data-field=italic]').selectOption('on');
   await dialog.locator('#fd-styles-ok').click();
   await dialog.waitFor({ state: 'hidden' });
   let saved = Object.values(await characterStyles(page));
@@ -161,9 +161,9 @@ try {
   now = await fields();
   check('Unticked, Font and Size can be set, and an empty one is the built-in Default',
     now.box === false && now.font.startsWith('|Default|false|') && Number(now.font.split('|')[3]) > 1 && now.size === '|Default (12)|false', JSON.stringify(now));
-  check('The hint says the style looks the same everywhere, and the text color is Default', now.hint === UNTICKED && now.colors === 'Text color, Default / Background, None', JSON.stringify(now));
+  check('The hint explains the independent font and size, and the text color is Default', now.hint === UNTICKED && now.colors === 'Text color, Default / Text highlighting, None', JSON.stringify(now));
   check('What the style turned on stays on, and the keyboard stays on the box',
-    now.toggles === 'false,true,false' && await page.evaluate(() => document.activeElement?.dataset.field) === 'follow', JSON.stringify(now));
+    now.toggles === 'off,on,off' && await page.evaluate(() => document.activeElement?.dataset.field) === 'follow', JSON.stringify(now));
   await dialog.locator('.fd-color-trigger[data-field=color]').click();
   check('Unticked, a color can be None or Default as before', await clearButtons() === 'None,Default', await clearButtons());
   await page.keyboard.press('Escape');
@@ -325,7 +325,7 @@ try {
   await secondDialog.locator('#fd-styles-io-status').filter({ hasText: 'Loaded' }).waitFor();
   const loaded = await fieldsOf(second);
   check('Load… of the Academic set shows Inline Heading ticked',
-    await secondDialog.locator('#fd-style-name').inputValue() === 'Inline Heading' && loaded.box === true && loaded.font === '|Paragraph’s|true|1' && loaded.toggles === 'true,false,false', JSON.stringify(loaded));
+    await secondDialog.locator('#fd-style-name').inputValue() === 'Inline Heading' && loaded.box === true && loaded.font === '|Paragraph’s|true|1' && loaded.toggles === 'on,inherit,inherit', JSON.stringify(loaded));
   await secondDialog.locator('#fd-styles-cancel').click();
 
   // Word toggles bold and italic: set by a paragraph's style and again by a
