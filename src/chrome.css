@@ -130,8 +130,16 @@
 .fd-style-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 #fd-style-form > .fd-style-toggle { margin-top: 6px; }
 .fd-style-toggle input { width: 15px; height: 15px; margin: 0; accent-color: var(--fd-accent); }
+#fd-style-select, #fd-style-select::picker(select),
 .fd-font-select, .fd-font-select::picker(select) { appearance: base-select; }
-.fd-font-select::picker(select) {
+#fd-style-select { padding: 3px 7px; min-height:30px; align-items:center; }
+#fd-style-select > button { display:contents; }
+#fd-style-select selectedcontent { flex:1; min-width:0; --fd-preview-max:12pt; }
+#fd-style-select span { display:block; line-height:1.2; }
+#fd-style-select selectedcontent span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#fd-style-select option { padding:4px 8px; }
+#fd-style-select option span { flex:1; overflow-wrap:anywhere; }
+#fd-style-select::picker(select), .fd-font-select::picker(select) {
   box-sizing: border-box; max-block-size: min(288px, calc(100dvh - 20px)); padding: 0;
   overflow-y: auto; overscroll-behavior: contain; border: 1px solid light-dark(#a5b6a9, #67776d); border-radius: 5px;
   background: var(--fd-control); color: light-dark(#25372e, #e4ece7); font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
@@ -529,12 +537,17 @@ body[data-toolbar-place="bottom"] #toolbar .stilo-find-bar { order: -1; margin: 
 .fd-panel-tabs button { min-width:0; }
 #fd-style-panel .fd-control-group + .fd-control-group { margin-top:10px; }
 #fd-style-panel .fd-control-heading { overflow-wrap:anywhere; }
-#fd-style-panel .fd-control-text { margin-top:6px; white-space:normal; }
+#fd-style-panel .fd-control-text { margin:6px 0 3px; white-space:normal; max-width:100%; overflow-wrap:anywhere; }
 .fd-catalog-row { padding:5px 3px; border-bottom:1px solid var(--fd-c-dialog-border); }
 .fd-catalog-row button { border:none; background:transparent; text-align:left; border-radius:4px; padding:3px 5px; cursor:pointer; overflow-wrap:anywhere; }
 .fd-catalog-row button:hover { background:var(--fd-c-hover); }
-.fd-catalog-row .fd-catalog-name { display:block; width:100%; font-size:1.08em; font-weight:600; }
-.fd-catalog-row .fd-catalog-name[aria-pressed=true] { background:var(--fd-c-panel-current); box-shadow:inset 3px 0 var(--fd-c-panel-tab); padding-left:9px; }
+/* Keep style samples independent of toolbar icon and panel text sizes. */
+.stilo-dropdown__value[data-preview-id] { --fd-preview-max:12pt; line-height:1.2; flex:1; min-width:0; }
+.fd-style-options .stilo-dropdown__label { line-height:1.2; overflow-wrap:anywhere; min-width:0; }
+.fd-style-options.stilo-popover { max-width:min(420px, calc(100vw - 16px)); }
+.fd-catalog-row .fd-catalog-name { display:block; width:100%; line-height:1.2; }
+.fd-catalog-row:has(.fd-catalog-name[aria-pressed=true]) { background:var(--fd-c-panel-current); }
+.fd-catalog-row .fd-catalog-name[aria-pressed=true] { box-shadow:inset 3px 0 var(--fd-c-panel-tab); padding-left:9px; }
 .fd-catalog-row > div { display:flex; flex-wrap:wrap; gap:1px 4px; font-size:.88em; }
 .fd-catalog-row > div button { color:var(--fd-c-panel-tab); }
 .fd-catalog-row > div button:hover { text-decoration:underline; }

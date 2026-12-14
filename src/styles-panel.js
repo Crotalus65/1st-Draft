@@ -1,6 +1,6 @@
 // The style catalog belongs to the document. The name applies a style,
 // while the two commands below it act on that specific definition.
-import { builtInProps, cleanProps, cssFontFamily, follows, getManifest, mapped, resolved, setStyleProps } from './style-catalog.js';
+import { builtInProps, cleanProps, stylePreviewCSS, follows, getManifest, mapped, resolved, setStyleProps } from './style-catalog.js';
 import { currentCharacter, currentParagraph, setCharacter, setParagraph } from './named-styles.js';
 import { matchTarget, paragraphBlocks, updateStyleToMatch, styleValues } from './paragraph-format.js';
 import { pt } from './units.js';
@@ -82,7 +82,8 @@ export function attachStylesPanel(editor, { edit, confirm, changed, status, onCl
     }
   }
   for (const kind of ['paragraph', 'character']) {
-    const name = kind === 'paragraph' ? 'Paragraph Styles' : 'Character Styles';
+    const singular = kind === 'paragraph' ? 'Paragraph Style' : 'Character Style';
+    const name = singular + 's';
     const group = document.createElement('div'), bar = document.createElement('div');
     group.className = 'fd-control-group';
     group.dataset.kind = kind;
@@ -98,9 +99,14 @@ export function attachStylesPanel(editor, { edit, confirm, changed, status, onCl
       expand();
       onClosed([...closed]);
     };
+    const add = button('New ' + singular + '…', 'New ' + singular);
+    add.className = 'fd-control-text';
+    add.onclick = () => edit(kind, null);
+    const entries = document.createElement('div');
+    list.append(add, entries);
     title.append(head); bar.append(title); group.append(bar, list);
     section.querySelector('.fd-style-groups').append(group);
-    groups.set(kind, { head, list });
+    groups.set(kind, { head, list, entries });
   }
   function markActive() {
     if (section.hidden) return;
@@ -115,14 +121,14 @@ export function attachStylesPanel(editor, { edit, confirm, changed, status, onCl
     if (stale) {
       const top = section.scrollTop;
       rows.clear();
-      for (const { list } of groups.values()) list.replaceChildren();
+      for (const { entries } of groups.values()) entries.replaceChildren();
       for (const [id, style] of Object.entries(getManifest().styles)) {
         const row = document.createElement('div');
         row.className = 'fd-catalog-row';
         row.dataset.styleId = id;
         const apply = button(style.name, 'Apply ' + style.name);
         apply.className = 'fd-catalog-name';
-        if (style.props.fontFamily && !follows(style)) apply.style.fontFamily = cssFontFamily(style.props.fontFamily);
+        apply.style.cssText = stylePreviewCSS(id);
         apply.onclick = () => {
           if (editor.isEditable) (style.kind === 'character' ? setCharacter : setParagraph)(editor, id);
           editor.focus();
@@ -135,14 +141,7 @@ export function attachStylesPanel(editor, { edit, confirm, changed, status, onCl
         match.onclick = () => update(id);
         actions.append(modify, match);
         row.append(apply, actions);
-        groups.get(style.kind).list.append(row);
-      }
-      const chars = groups.get('character').list;
-      if (!chars.childElementCount) {
-        const add = button('New Character Style…', 'New Character Style');
-        add.className = 'fd-control-text';
-        add.onclick = () => edit('character', null);
-        chars.append(add);
+        groups.get(style.kind).entries.append(row);
       }
       expand();
       section.scrollTop = top;

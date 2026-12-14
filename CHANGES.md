@@ -1,3 +1,8 @@
+# Changes in 1.1.1
+
+- **Style names preview their formatting.** After you update a paragraph style, its name shows the same text color, italics, weight, underline, font, background, alignment and left rule in the toolbar menu, Control Panel and Styles tab. The style editor also previews changes before you save them. Preview sizes are limited to keep the controls readable. The manuscript keeps its full formatting.
+- **New Paragraph Style…** and **New Character Style…** are always available at the top of their respective sections in the Styles tab, even after you have created styles.
+
 # Changes in 1.1.0
 
 - **Find and Replace includes footnotes and endnotes.** Search the manuscript and notes together, or limit a change to the manuscript, footnotes or endnotes. The count identifies the current note. A single Undo reverses Replace All across the document. Note numbers and link destinations stay intact. Comments are counted separately.

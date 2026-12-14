@@ -59,7 +59,7 @@ export function setToolbarSize(preference) {
 
 // The style picker always has room for "New paragraph style", the default
 // name of a new style, so choosing a style does not widen the toolbar and
-// push its last icons onto a second row. Longer names still widen it.
+// push its last icons onto a second row. Long names elide in the closed box.
 export const RESERVED_STYLE_NAME = 'New paragraph style';
 export function reserveStyleWidth(host) {
   const button = host?.querySelector('[data-item="heading"]');
@@ -69,13 +69,16 @@ export function reserveStyleWidth(host) {
   // A hidden toolbar is measured as it would show.
   const hidden = host.classList.contains('fd-toolbar-hidden');
   host.classList.remove('fd-toolbar-hidden');
-  button.style.minWidth = '';
+  button.style.minWidth = button.style.maxWidth = '';
+  const sample = label.style.cssText;
+  label.style.cssText = 'font: 12pt system-ui, sans-serif';
   label.textContent = RESERVED_STYLE_NAME;
   const width = button.getBoundingClientRect().width;
   label.textContent = current;
+  label.style.cssText = sample;
   if (hidden) host.classList.add('fd-toolbar-hidden');
   if (width > 0) {
-    button.style.minWidth = Math.ceil(width) + 'px';
+    button.style.minWidth = button.style.maxWidth = Math.ceil(width) + 'px';
     button.style.justifyContent = 'space-between';
   }
 }

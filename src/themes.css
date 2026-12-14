@@ -65,7 +65,7 @@
   #toolbar .stilo-toolbar__button[aria-pressed="true"] .stilo-icon { color: var(--fd-c-toolbar-active-icon); }
   .stilo-popover { color: var(--fd-c-menu-text); --stilo-color-text: var(--fd-c-menu-text); --stilo-color-active: var(--fd-c-menu-selected); --stilo-color-muted: var(--fd-c-menu-heading); }
   .stilo-dropdown__option[aria-checked="true"], .stilo-font-size__option[aria-selected="true"], .stilo-char-picker__tab[aria-selected="true"] { background: var(--fd-c-menu-selected); color: var(--fd-c-menu-highlight-text); }
-  .stilo-dropdown__option[aria-checked="true"]::after, .fd-font-select option::checkmark { color: var(--fd-c-menu-check); }
+  .stilo-dropdown__option[aria-checked="true"]::after, #fd-style-select option::checkmark, .fd-font-select option::checkmark { color: var(--fd-c-menu-check); }
   .stilo-dropdown__menu .stilo-dropdown__option[aria-checked="true"]:not(.stilo-dropdown__option--character-styles)::after { content: '✓'; margin-left: auto; }
   .stilo-dropdown__option--character-styles, #toolbar .stilo-dropdown__option--character-styles[aria-disabled="true"],
   .stilo-char-picker__heading, .stilo-table-menu__size { color: var(--fd-c-menu-heading); opacity: 1; border-color: var(--fd-c-menu-separator); }
@@ -109,9 +109,9 @@
   #fd-note-panel button:focus-visible, .fd-endnotes li:focus-visible { outline-color: var(--fd-c-focus); }
   .fd-dialog input:is([type=checkbox],[type=radio]), .stilo-popover input[type=checkbox] { accent-color: var(--fd-c-accent); }
   .fd-dialog button:disabled, .stilo-toolbar__button[aria-disabled="true"], .stilo-toolbar__button[aria-disabled="true"] .stilo-icon { color: var(--fd-c-disabled); opacity: 1; }
-  .fd-font-select::picker(select) { background: var(--fd-c-menu); color: var(--fd-c-menu-text); border-color: var(--fd-c-dialog-border); box-shadow: 0 5px 18px var(--fd-c-shadow); }
-  .fd-font-select option:checked { color: var(--fd-c-menu-highlight-text); background: var(--fd-c-menu-selected); }
-  .fd-font-select option:hover, .fd-font-select option:focus { background: var(--fd-c-hover); }
+  #fd-style-select::picker(select), .fd-font-select::picker(select) { background: var(--fd-c-menu); color: var(--fd-c-menu-text); border-color: var(--fd-c-dialog-border); box-shadow: 0 5px 18px var(--fd-c-shadow); }
+  #fd-style-select option:checked, .fd-font-select option:checked { color: var(--fd-c-menu-highlight-text); background: var(--fd-c-menu-selected); }
+  #fd-style-select option:is(:hover,:focus), .fd-font-select option:hover, .fd-font-select option:focus { background: var(--fd-c-hover); }
   #toolbar .stilo-find-bar { background: var(--fd-c-find-panel); border-color: var(--fd-c-dialog-border); }
   #toolbar .stilo-find-bar__input { background: var(--fd-c-find-field); color: var(--fd-c-find-text); border: 1px solid var(--fd-c-field-border); }
   .stilo-find-bar__count, .fd-find-elsewhere { color: var(--fd-c-find-count); }

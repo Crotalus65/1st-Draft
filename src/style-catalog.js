@@ -325,6 +325,28 @@ function themeColor(style, p) {
   const builtIn = key && builtInBlocks[style.role][1][key];
   return builtIn && String(p[key]).toLowerCase() === builtIn ? `var(${variable}, ${builtIn})` : null;
 }
+// A style name is a one-line sample, not a document block. Use the same
+// type and screen colors as the manuscript, leaving margins and indents out
+// of controls. A following character style is sampled on Body Text.
+export function stylePreviewCSS(id, m = manifest) {
+  const style = m.styles[id];
+  if (!style) return '';
+  const p = follows(style) ? { ...resolved('body', m), ...resolved(id, m) } : resolved(id, m);
+  const { fontFamily, fontSizePt, bold, italic, underline, color, background } = p;
+  const css = [declarations({ fontFamily, bold, italic, underline, color, background }, true),
+    'font-size: clamp(9pt, ' + fontSizePt + 'pt, var(--fd-preview-max, 24pt))'];
+  if (style.kind === 'paragraph') {
+    const themed = themeColor(style, p);
+    css.push('text-align: ' + p.align);
+    if (p.borderColor) {
+      const rule = style.role === 'quote' && themed || p.borderColor;
+      css.push('border-left: 3px solid ' + rule, 'padding-left: 6px');
+    }
+    if (style.role === 'codeBlock' && themed) css.push('background-color: ' + themed);
+  }
+  return css.join('; ');
+}
+
 export function cssFromManifest(m = manifest, screenColors = false) {
   const root = '.stilo-content ';
   const css = (id) => {

@@ -49,14 +49,14 @@ import { openParagraphDialog, matchTarget, updateStyleToMatch, newStyleSeed, str
 import { styledExtensions, currentParagraph, currentCharacter, blockRole, setParagraph, setCharacter, reconcileStyles } from './named-styles.js';
 import { contextList, changeListStyle, carryListStyles } from './list-styles.js';
 import { connectClipboard } from './style-clipboard.js';
-import { cssFontFamily, migrateLegacy, preserveOlderRuns, roles } from './style-catalog.js';
+import { stylePreviewCSS, migrateLegacy, preserveOlderRuns, roles } from './style-catalog.js';
 import { exportODT } from './odt.js';
 import { createToolbar, lineHeightDropdown } from 'stilo-editor/ui';
 import { attachRecentFonts, fontChoiceMenu } from './recent-fonts.js';
 import { withRecentFont } from '../shared/recent-fonts.js';
 import {
   getManifest, resetManifest, setManifest, setStyleProps, setStyleName, applyStyles,
-  cssFromManifest, extractStylesFromDoc, openStylesDialog, follows,
+  cssFromManifest, extractStylesFromDoc, openStylesDialog,
 } from './styles.js';
 import {
   SmartTypographyExtension, applySmartTypography,
@@ -168,7 +168,11 @@ const controlPanel = attachControlPanel(editor, {
   onOrder: list => sidePanel.saveOrder(list),
   keepPainting: () => painter.keepOn(),
   setupFontControls,
-  afterBuild: () => painter?.refresh(),
+  afterBuild: () => {
+    previewStyleMenus(document.getElementById('fd-control'));
+    updateStyleLabel();
+    painter?.refresh();
+  },
 });
 const stylesPanel = attachStylesPanel(editor, {
   edit(kind, select) {
@@ -243,9 +247,6 @@ function stylesDropdown() {
   const entries=Object.entries(getManifest().styles);
   const item=([id,s])=>({
     id:id==='body'?'paragraph':id,labelKey:s.name,
-    // Each name in its own font, as in the Control Panel. A character style
-    // that follows its paragraph has no font of its own (1.0.0).
-    ...(s.props?.fontFamily && !follows(s) ? { fontFamily: cssFontFamily(s.props.fontFamily) } : {}),
     run:ed=>s.kind==='paragraph'?setParagraph(ed,id):setCharacter(ed,id),
     isActive:ed=>s.kind==='character'?currentCharacter(ed)===id:!currentCharacter(ed)&&currentParagraph(ed)===id,
     isEnabled:ed=>ed.isEditable,
@@ -258,12 +259,42 @@ function stylesDropdown() {
     ...entries.filter(([,s])=>s.kind==='character').map(item),
   ],getValueLabel:ed=>roles[blockRole(ed.state)] || getManifest().styles.body?.name || null};
 }
-function updateStyleLabel(){
-  const label=document.querySelector('#toolbar [data-item="heading"] .stilo-dropdown__value');
-  const m=getManifest();
-  if(label){const value=m.styles[currentCharacter(editor)]?.name || m.styles[currentParagraph(editor)]?.name || roles[blockRole(editor.state)] || m.styles.body.name;if(label.textContent!==value)label.textContent=value;}
+// Stilo creates the labels once per menu build. Only the value in a
+// closed picker needs to change as the cursor moves between styles.
+function previewStyleMenus(host) {
+  const combined = host.id === 'toolbar';
+  const menus = combined ? '.stilo-dropdown__menu:has([data-option="character-styles"])' : '.fd-control-style .stilo-dropdown__menu';
+  for (const menu of host.querySelectorAll(menus)) {
+    menu.classList.add('fd-style-options');
+    for (const option of menu.querySelectorAll('[data-option]')) {
+      const key = option.dataset.option;
+      if (combined ? key === 'character-styles' : key === 'none') continue;
+      const id = combined ? (key === 'paragraph' ? 'body' : key) : key.slice('style-'.length);
+      option.querySelector('.stilo-dropdown__label').style.cssText = stylePreviewCSS(id);
+    }
+  }
 }
-editor.on('transaction',()=>queueMicrotask(updateStyleLabel));
+function updateStyleLabel() {
+  const paragraph = currentParagraph(editor), character = currentCharacter(editor);
+  function show(selector, id) {
+    const label = document.querySelector(selector + ' .stilo-dropdown__value');
+    if (!label) return;
+    if (label.dataset.previewId !== (id || '')) {
+      label.dataset.previewId = id || '';
+      label.style.cssText = stylePreviewCSS(id);
+    }
+    return label;
+  }
+  const label = show('#toolbar [data-item="heading"]', character || paragraph);
+  if (label) {
+    const m = getManifest();
+    const value = m.styles[character]?.name || m.styles[paragraph]?.name || roles[blockRole(editor.state)] || m.styles.body.name;
+    if (label.textContent !== value) label.textContent = value;
+  }
+  show('#fd-control [data-item="paragraphStyle"]', paragraph);
+  show('#fd-control [data-item="characterStyle"]', character);
+}
+editor.on('transaction', () => queueMicrotask(updateStyleLabel));
 let toolbar = null;
 let painter = null; // Clone Formatting, attached once the status bar exists
 let folderFonts = FALLBACK_FONTS;
@@ -296,7 +327,7 @@ function rebuildToolbar(layout = toolbarLayout) {
   toolbar = createToolbar(editor, { container: host, items: groups, messages: MESSAGES });
   mountFind(host);
   for (const id of missing) host.querySelector(`.stilo-toolbar [data-item="${id}"]`)?.closest('.stilo-toolbar__group')?.classList.add('fd-service');
-  setupFontControls(host); reserveStyleWidth(host); updateStyleLabel();
+  setupFontControls(host); previewStyleMenus(host); reserveStyleWidth(host); updateStyleLabel();
   const brush = host.querySelector('[data-item="formatPainter"]');
   brush?.addEventListener('dblclick', () => painter.keepOn());
   painter?.refresh();
@@ -321,11 +352,9 @@ function painterItem() {
     isEnabled: ed => ed.isEditable, run: () => painter.toggle() };
 }
 
-// The Control Panel's style menus, at the top of its Paragraph group:
-// paragraph styles and character styles, each name in its own font.
+// The Control Panel has separate paragraph and character style menus.
 function styleOption(id, s) {
-  const p = s.props || {};
-  return { id: 'style-' + id, labelKey: s.name, ...(p.fontFamily && !follows(s) ? { fontFamily: cssFontFamily(p.fontFamily) } : {}),
+  return { id: 'style-' + id, labelKey: s.name,
     run: ed => s.kind === 'paragraph' ? setParagraph(ed, id) : setCharacter(ed, id),
     isActive: ed => s.kind === 'character' ? currentCharacter(ed) === id : currentParagraph(ed) === id,
     isEnabled: ed => ed.isEditable };

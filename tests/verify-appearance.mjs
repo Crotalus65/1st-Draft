@@ -149,8 +149,12 @@ try {
   assert.equal(await page.locator('#editor span[style*="color:"]').first().evaluate(el => getComputedStyle(el).color), lightInk);
   await menu(second, 'styles-dark-mode');
   await menu(page, 'styles-icons-small');
-  // toolbar.json also keeps the toolbar's visibility and the side panel last used.
-  const kept = JSON.parse(readFileSync(preferences, 'utf8'));
+  // Wait for the debounced zoom write before terminating Electron. Since
+  // 3.11.0 a restart uses the last zoom chosen, including in another window.
+  const saved = () => JSON.parse(readFileSync(preferences, 'utf8'));
+  for (let i = 0; i < 100 && saved().zoom !== 1.1; i++) await second.waitForTimeout(25);
+  const kept = saved();
+  assert.equal(kept.zoom, 1.1);
   assert.deepEqual({ iconSize: kept.iconSize, theme: kept.theme, toolbarVisible: kept.toolbarVisible }, { iconSize: 'small', theme: 'dark', toolbarVisible: true });
   assert.ok(['comments', 'footnotes', 'endnotes', 'navigation', 'control'].includes(kept.panel?.view) && kept.panel.width >= 200);
   await stop();
@@ -158,7 +162,7 @@ try {
   page = await launch();
   await theme(page, true);
   assert.equal(await page.locator('#toolbar').getAttribute('data-icon-size'), 'small');
-  assert.equal(await zoom(page), '100%');
+  assert.equal(await zoom(page), '110%');
   await menu(page, 'styles-dark-mode');
   await stop();
   page = await launch();

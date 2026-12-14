@@ -1,4 +1,4 @@
-# 1st Draft 1.1.0
+# 1st Draft 1.1.1
 
 1st Draft is a portable Windows x64 word processor for first drafts. Each manuscript opens in its own continuous editing window. OpenDocument Text (.odt) is the native file format.
 
@@ -85,6 +85,8 @@ In **File → Settings → Files**, under **Snapshots**, you can turn snapshots 
 To compare or restore, choose **File → Open Snapshot…**. The dialog starts in the current document's snapshot folder. The snapshot opens in its own window beside your draft, marked **(snapshot)** in the title, so the copy itself never changes. To restore it, choose **File → Save**. Save As suggests the original document, and you confirm the replacement. You can also save it under a new name.
 
 ## Paragraph and character styles
+
+The style menus on the toolbar and in the Control Panel, the **Styles** tab and the style editor show each name in its style. For example, if you make an entire paragraph red and italic and choose **Update Style to Match**, its name appears in red italics too. The previews show the font, emphasis, color, background, alignment and left rule. They keep large and small type within readable limits and leave paragraph spacing and indents in the manuscript. A character style that follows its paragraph is previewed on Body Text.
 
 With the **Default** style setting, a new document starts with seven styles. **Body Text** is 12 pt with 0.6 em of space after a paragraph. **Heading 1** to **Heading 4** look as headings always have in 1st Draft (bold, at 24, 19.2, 16.2 and 14.16 pt). **Block Quote** has a gray rule down its left side with the text set in from it, and **Code Block** is a gray box of monospace text: a quotation and a code block look as they always have, and now have styles you can change. Choose any of the seven from the toolbar’s **Style** menu or the Control Panel’s paragraph style menu. Headings give **Navigation** its outline and can be folded (see **Collapsible headings**). Typing **#** and a space at the start of a paragraph, or pressing **Ctrl+Alt+1** to **Ctrl+Alt+6**, makes a heading as well. Heading 5 and Heading 6 have no style in a new document. They are drawn in bold near the size of the body text until you give a style one of those roles.
 
@@ -181,7 +183,7 @@ The right panel starts on **Control Panel**. The left starts closed and opens on
 - **Navigation** lists the headings, indented by level, with a box under each heading for every body paragraph showing its first three lines. Click a heading or box to go there. The triangle beside a heading folds it here and in the text at the same time. Clear **Show paragraphs** to list headings only.
 - **Comments** lists the document's comments; click one to edit it in the panel.
 - **Footnotes** and **Endnotes** list the notes with their numbers; click one to edit it in the panel. The text scrolls to that note's superscript if it is out of view. The note's number, the **Bold**, **Italic**, **Underline** and **Link** buttons and **Done** share one line above the note's text; in a very narrow panel the buttons move to a line of their own. **Link** opens its address line inside the box, under the note.
-- **Styles** lists **Paragraph Styles** above **Character Styles**. Click a heading to collapse or expand that group. The current styles are highlighted. Click a name to apply it, or choose **Edit Style** below it to change its definition.
+- **Styles** lists **Paragraph Styles** above **Character Styles**. Click a heading to collapse or expand that group. Choose **New Paragraph Style…** or **New Character Style…** at the top of the group to create a style. The current styles are highlighted. Click a name to apply it, or choose **Edit Style** below it to change its definition.
 - **Update Style to Match** changes the style named above the button throughout this document. For a paragraph style, place the cursor in the paragraph whose formatting you want. For a character style, select words with uniform formatting in a single paragraph. Check the style name in the confirmation before updating. A heading keeps its level and a character style that follows its paragraph keeps doing so.
 - **Settings → Appearance → Side panel text** chooses **Small** (the standard size) or **Larger** text for the panel, and a **Sans serif** or **Serif** typeface.
 
@@ -243,6 +245,8 @@ The window and menu check exercises the visible menus, focus, selections, spelli
 The theme preset check uses the supplied **Themes** folder and Poppler’s **pdftoppm** to compare the same manuscript in all six new palettes. The appearance check also requires **pdftoppm**. It compares the complete rendered sheet in both themes, including its margins and authored colors.
 
 The print check writes four PDFs to its own output folder and reports its path. Run **python tests/verify-print-layout.py** with that folder to measure the paper, margins, footer positions and page breaks. It uses Poppler’s **pdftotext**. To compare a draft exported to PDF with the same draft sent through a PDF printer at 100% on Letter, pass **--compare-native** followed by both filenames.
+
+**tests/verify-1-1-style-previews.mjs** compares the menus and Styles panel with the manuscript, including changes to a style and both buttons for creating styles.
 
 **tests/verify-1-1.mjs** checks the side panels, paragraph and character style actions, searches and replacements across the manuscript and both note types, Undo and Redo, reopening the saved ODT and the layout of the blank window after **Ctrl+W**.
 

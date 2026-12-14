@@ -76,6 +76,7 @@ export function styleColors(props, defaults, paragraph, inherit = null, followin
     else props[trigger.dataset.field] = value;
     paint(trigger);
     closePalette();
+    section.dispatchEvent(new Event('change', { bubbles: true }));
   }
   for (const key of paragraph ? ['color', 'background', 'borderColor'] : ['color', 'background']) {
     const field = document.createElement('div');

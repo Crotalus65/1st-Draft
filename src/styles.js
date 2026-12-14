@@ -8,6 +8,7 @@ import {
   applyStyles,
   newId,
   roles,
+  stylePreviewCSS,
 } from './style-catalog.js';
 export * from './style-catalog.js';
 
@@ -193,6 +194,29 @@ export function openStylesDialog({
     foot = element('div', { class: 'fd-actions fd-style-actions' });
   const status = element('span', { id: 'fd-styles-io-status', role: 'status' });
   const styles = () => Object.entries(working.styles).filter(([, s]) => s.kind === kind);
+  // Keep the native selection and keyboard behavior. The closed control
+  // gets a compact copy of the selected option's sample.
+  const selected = element('selectedcontent');
+  const trigger = element('button', { type: 'button' });
+  trigger.append(selected);
+  function sample(id) {
+    const item = option(id, '');
+    const label = element('span', { text: working.styles[id].name });
+    label.style.cssText = stylePreviewCSS(id, working);
+    item.append(label);
+    return item;
+  }
+  function previewEdit() {
+    if (!current) return;
+    const css = stylePreviewCSS(current, working);
+    for (const label of [chooser.selectedOptions[0]?.firstElementChild, selected.firstElementChild]) {
+      if (!label) continue;
+      label.style.cssText = css;
+      label.textContent = working.styles[current].name;
+    }
+  }
+  form.addEventListener('input', previewEdit);
+  form.addEventListener('change', previewEdit);
   function newStyle(props = {}, role = 'paragraph') {
     const id = newId();
     let i = 1;
@@ -241,7 +265,6 @@ export function openStylesDialog({
     name.value = s.name;
     name.oninput = () => {
       s.name = name.value;
-      chooser.selectedOptions[0].text = name.value;
     };
     field(identity, 'Name', name);
     if (para && current !== 'body') {
@@ -278,7 +301,7 @@ export function openStylesDialog({
   function refresh() {
     if (!working.styles[current] || working.styles[current].kind !== kind)
       current = styles()[0]?.[0] || null;
-    chooser.replaceChildren(...styles().map(([id, s]) => option(id, s.name)));
+    chooser.replaceChildren(trigger, ...styles().map(([id]) => sample(id)));
     chooser.value = current || '';
     chooser.disabled = !current;
     del.disabled = !current || current === 'body';
