@@ -107,7 +107,7 @@
       <button type="button" data-show="dark" aria-pressed="false">Dark</button>
     </div>
     <div class="download">
-      <a class="button" href="https://github.com/Crotalus65/1st-Draft/releases/latest">Download 1st Draft 1.2.0</a>
+      <a class="button" href="https://github.com/Crotalus65/1st-Draft/releases/latest">Download 1st Draft 1.2.1</a>
       <span class="meta">Free and open source (MIT) · Windows, 64-bit · No installation</span>
     </div>
   </div>
@@ -160,8 +160,8 @@
           <p>Open a panel on either side of the draft or use both at once. Keep an outline on the left and comments on the right. Fold any heading to hide the section under it.</p>
         </div>
         <div>
-          <h3>Snapshots</h3>
-          <p>Dated copies of each changed draft are saved every hour, by default, as ordinary .odt files you can open beside the current version.</p>
+          <h3>Saving and snapshots</h3>
+          <p>A red dot beside the file name means you have unsaved edits. It turns green when you save. By default, 1st Draft also makes an hourly .odt snapshot of each changed draft.</p>
         </div>
         <div>
           <h3>Picks up where you left off</h3>
@@ -169,7 +169,7 @@
         </div>
         <div>
           <h3>Your look</h3>
-          <p>Dark Mode, editable color themes, a toolbar you can rearrange or turn off, and a Control Panel for writing without one.</p>
+          <p>Choose Dark Mode or customize the colors. Rearrange the toolbar, align it left, center or right, and choose an icon size. You can also hide it and use the Control Panel.</p>
         </div>
       </div>
     </div>
@@ -179,7 +179,7 @@
     <div class="wrap"><div class="narrow">
       <h2>Get started</h2>
       <ol class="steps">
-        <li>Download <code>1st-Draft-1_2_0-win-x64.zip</code> from the <a href="https://github.com/Crotalus65/1st-Draft/releases/latest">latest release</a>.</li>
+        <li>Download <code>1st-Draft-1_2_1-win-x64.zip</code> from the <a href="https://github.com/Crotalus65/1st-Draft/releases/latest">latest release</a>.</li>
         <li>Unzip it into a folder of its own, for example in Documents.</li>
         <li>Run <code>1st-Draft.exe</code>. Windows will probably warn you that the program is unrecognized; <a href="#unsigned">here is why, and what to do</a>. To keep it handy, right-click its taskbar button and choose <strong>Pin to taskbar</strong>.</li>
       </ol>
@@ -202,7 +202,7 @@
       <h3>Check it before you run it</h3>
       <ul>
         <li><strong>Scan it.</strong> Upload the ZIP or <code>1st-Draft.exe</code> to <a href="https://www.virustotal.com/">VirusTotal</a>, a free service that checks a file with about 70 antivirus programs at once. Now and then one lesser-known scanner flags an unsigned program as suspicious only because it is unsigned. Look at what the major ones say.</li>
-        <li><strong>Make sure the download is the real one.</strong> The SHA-256 fingerprint of <code>1st-Draft-1_2_0-win-x64.zip</code> is<br><code class="hash">c831d8fc91b245122a52b7d6a32469172687e5228aef25e326a4d9da245f9d14</code><br>In Windows PowerShell, run <code>Get-FileHash .\1st-Draft-1_2_0-win-x64.zip</code> in the folder where you saved it; the line of letters and numbers it prints should match. VirusTotal shows the same fingerprint at the top of its report.</li>
+        <li><strong>Make sure the download is the real one.</strong> The SHA-256 fingerprint of <code>1st-Draft-1_2_1-win-x64.zip</code> is<br><code class="hash">b2e946b0d1335d53429bcd685ced05997fcd8f57f6facecfc2c52f714ce1a598</code><br>In Windows PowerShell, run <code>Get-FileHash .\1st-Draft-1_2_1-win-x64.zip</code> in the folder where you saved it; the line of letters and numbers it prints should match. VirusTotal shows the same fingerprint at the top of its report.</li>
         <li><strong>Or build it yourself.</strong> All of the source is <a href="https://github.com/Crotalus65/1st-Draft">on GitHub</a> and in the ZIP’s <code>source</code> folder. With a current <a href="https://nodejs.org/">Node.js</a> LTS installed, run <code>npm ci</code> and then <code>npm run dist</code> in that folder; the program appears as <code>release\1st-Draft.exe</code>. The steps are under <strong>Rebuild and verify</strong> in the <a href="https://github.com/Crotalus65/1st-Draft/blob/main/README.md#rebuild-and-verify">user guide</a>.</li>
       </ul>
     </div></div>
@@ -211,7 +211,7 @@
 
 <footer>
   <div class="wrap">
-    <span>1st Draft 1.2.0</span>
+    <span>1st Draft 1.2.1</span>
     <a href="https://github.com/Crotalus65/1st-Draft">Source on GitHub</a>
     <a href="https://github.com/Crotalus65/1st-Draft/issues">Report a problem</a>
     <a href="https://github.com/Crotalus65/1st-Draft/blob/main/LICENSE">MIT License</a>
