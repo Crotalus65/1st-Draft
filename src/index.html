@@ -119,7 +119,7 @@
     <textarea rows="3" aria-label="Comment text" spellcheck="true"></textarea>
     <div class="fd-comment-actions"><button type="button" data-delete>Delete</button><button type="button" data-done>Done</button></div>
   </div>
-  <div id="statusbar"><span id="fd-status-text">0 words</span><span aria-hidden="true"> | </span><button class="fd-zoom" id="fd-zoom-down" type="button" title="Zoom out by 10%" aria-label="Zoom out by 10%"></button><button class="fd-zoom" id="fd-zoom-reset" type="button" title="Reset zoom to 100% (Ctrl+0)" aria-label="Zoom 100%. Reset zoom to 100%.">100%</button><button class="fd-zoom" id="fd-zoom-up" type="button" title="Zoom in by 10%" aria-label="Zoom in by 10%"></button><span aria-hidden="true"> | </span><span id="fd-file-location" aria-label="Document path">Untitled</span><button id="fd-toolbar-toggle" class="fd-zoom" type="button" aria-pressed="true" title="Hide the toolbar" aria-label="Hide the toolbar"><svg width="16" height="16" aria-hidden="true" focusable="false"><use href="#fd-icon-panel_top_contract" fill="currentColor"/></svg></button></div>
+  <div id="statusbar"><span id="fd-status-text">0 words</span><span aria-hidden="true"> | </span><button class="fd-zoom" id="fd-zoom-down" type="button" title="Zoom out by 10%" aria-label="Zoom out by 10%"></button><button class="fd-zoom" id="fd-zoom-reset" type="button" title="Reset zoom to 100% (Ctrl+0)" aria-label="Zoom 100%. Reset zoom to 100%.">100%</button><button class="fd-zoom" id="fd-zoom-up" type="button" title="Zoom in by 10%" aria-label="Zoom in by 10%"></button><span aria-hidden="true"> | </span><span id="fd-save-state" role="img"></span><span id="fd-file-location" aria-label="Document path">Untitled</span><button id="fd-toolbar-toggle" class="fd-zoom" type="button" aria-pressed="true" title="Hide the toolbar" aria-label="Hide the toolbar"><svg width="16" height="16" aria-hidden="true" focusable="false"><use href="#fd-icon-panel_top_contract" fill="currentColor"/></svg></button></div>
   <div id="fd-note-panel" popover="manual" role="dialog" aria-labelledby="fd-note-heading">
     <header><h2 id="fd-note-heading">Endnote</h2><button type="button" data-note-done>Done</button></header>
     <div class="fd-note-tools"></div><div class="fd-endnote-text"></div>
@@ -152,10 +152,21 @@
       </div>
       <div id="fd-settings-appearance" role="tabpanel" aria-labelledby="fd-settings-tab-appearance" hidden>
         <fieldset><legend>Toolbar</legend>
-          <label><input type="radio" name="toolbarLocation" value="top">Top</label>
-          <label><input type="radio" name="toolbarLocation" value="bottom">Bottom, just above the status bar</label>
-          <label><input type="radio" name="toolbarLocation" value="off">Off</label>
-          <small>The button at the right end of the status bar also hides and shows the toolbar.</small>
+          <div class="fd-toolbar-options">
+            <div role="radiogroup" aria-label="Toolbar position"><div class="fd-column-head">Position</div>
+              <label><input type="radio" name="toolbarLocation" value="top">Top</label>
+              <label><input type="radio" name="toolbarLocation" value="bottom">Bottom</label>
+              <label><input type="radio" name="toolbarLocation" value="off">Off</label></div>
+            <div role="radiogroup" aria-label="Toolbar alignment"><div class="fd-column-head">Alignment</div>
+              <label><input type="radio" name="toolbarAlignment" value="left">Left</label>
+              <label><input type="radio" name="toolbarAlignment" value="center">Center</label>
+              <label><input type="radio" name="toolbarAlignment" value="right">Right</label></div>
+            <div role="radiogroup" aria-label="Toolbar icon size"><div class="fd-column-head">Icon size</div>
+              <label><input type="radio" name="iconSize" value="small">Small</label>
+              <label><input type="radio" name="iconSize" value="default">Default</label>
+              <label><input type="radio" name="iconSize" value="large">Large</label></div>
+          </div>
+          <small>Use the button on the status bar to hide or show the toolbar.</small>
           <div class="fd-style-file"><button type="button" id="fd-customize-toolbar">Customize Toolbar…</button></div>
         </fieldset>
         <fieldset class="fd-panel-text"><legend>Side panel text</legend>

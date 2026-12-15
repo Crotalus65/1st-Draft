@@ -23,7 +23,6 @@ export const bridge = window.firstDraft ?? {
   onMenuAction: () => {},
   onConfirmClose: () => {},
   onNotice: () => {},
-  onToolbarSize: () => {},
   onToolbarLayout: () => {},
   appearance: async () => null,
   setToolbarVisible: async () => {},

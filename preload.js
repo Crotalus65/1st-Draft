@@ -64,7 +64,6 @@ contextBridge.exposeInMainWorld('firstDraft', {
   setPath: (filePath) => ipcRenderer.invoke('state:setPath', filePath),
   setPristine: (pristine) => ipcRenderer.invoke('state:setPristine', pristine),
   closeChoice: (choice) => ipcRenderer.invoke('app:close-choice', choice),
-  initialSize: () => ipcRenderer.invoke('toolbar:initialSize'),
   appearance: () => ipcRenderer.invoke('toolbar:appearance'),
   setToolbarVisible: visible => ipcRenderer.invoke('toolbar:setVisible', visible),
   setToolbarLayout: layout => ipcRenderer.invoke('toolbar:setLayout', layout),
@@ -87,7 +86,6 @@ contextBridge.exposeInMainWorld('firstDraft', {
   onMenuAction: (handler) => ipcRenderer.on('menu:action', (_e, action) => handler(action)),
   onConfirmClose: (handler) => ipcRenderer.on('app:confirm-close', (_e, name, canKeep) => handler(name, canKeep)),
   onNotice: (handler) => ipcRenderer.on('app:notice', (_e, message) => handler(message)),
-  onToolbarSize: (handler) => ipcRenderer.on('toolbar:size', (_e, size) => handler(size)),
   onToolbarLayout: (handler) => ipcRenderer.on('toolbar:layout', (_e, layout) => handler(layout)),
   onLoadDocument: (handler) => ipcRenderer.on('doc:load', (_e, payload) => handler(payload)),
 });

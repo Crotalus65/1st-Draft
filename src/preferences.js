@@ -1,5 +1,5 @@
 import catalog from '../shared/theme.js';
-import { showToolbar, toolbarPlace, toolbarShown } from './toolbar.js';
+import { showToolbar, setToolbarSize } from './toolbar.js';
 import { wireTabs } from './tabs.js';
 import { normalizeIgnoredWord } from './ignored-spelling.js';
 
@@ -9,6 +9,60 @@ function message(dialog, text = '', error = false) {
   const status = dialog.querySelector('.fd-pref-status');
   status.textContent = text;
   status.toggleAttribute('data-error', error);
+}
+
+// Preview toolbar changes locally. A second window may change the saved
+// layout meanwhile, so keep only explicitly edited options in the draft.
+function toolbarOptions(settings, bridge) {
+  const options = settings.querySelector('.fd-toolbar-options');
+  const saved = { visible: true, place: 'top', alignment: 'left', iconSize: 'default' };
+  let draft = {};
+  function values() {
+    return {
+      toolbarLocation: saved.visible ? saved.place : 'off',
+      toolbarAlignment: saved.alignment,
+      iconSize: saved.iconSize,
+    };
+  }
+  function sync() {
+    const current = { ...values(), ...draft };
+    for (const input of options.querySelectorAll('input')) input.checked = current[input.name] === input.value;
+  }
+  function patch() {
+    const next = {};
+    if (draft.toolbarLocation) {
+      next.visible = draft.toolbarLocation !== 'off';
+      if (next.visible) next.place = draft.toolbarLocation;
+    }
+    if (draft.toolbarAlignment) next.alignment = draft.toolbarAlignment;
+    if (draft.iconSize) next.iconSize = draft.iconSize;
+    return next;
+  }
+  function render() {
+    const { visible, place, alignment, iconSize } = { ...saved, ...patch() };
+    showToolbar(visible, place, alignment);
+    setToolbarSize(iconSize);
+  }
+  function receive(layout) {
+    Object.assign(saved, layout);
+    if (settings.open) sync();
+    render();
+  }
+  bridge.onToolbarLayout?.(receive);
+  options.addEventListener('change', ({ target }) => {
+    const { name, value } = target;
+    if (value === values()[name]) delete draft[name];
+    else draft[name] = value;
+    render();
+  });
+  settings.addEventListener('close', () => {
+    draft = {};
+    render();
+  });
+  async function commit() {
+    if (Object.keys(draft).length) receive(await bridge.setToolbarLayout(patch()));
+  }
+  return { sync, commit, receive };
 }
 
 // Only the active document window previews a draft palette. OK broadcasts
@@ -61,6 +115,8 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
   // screens long): General, Appearance, Files and Spelling. It opens on the
   // page it was last left on.
   const pages = wireTabs(settings);
+  const toolbar = toolbarOptions(settings, bridge);
+  const preferenceRadios = settings.querySelectorAll('input[type=radio]:not([name=styleSource],.fd-toolbar-options input)');
   const pathLabel = settings.querySelector('[data-style-file]');
   const defaultStyle = settings.querySelector('[name=styleSource][value=default]');
   const fileStyle = settings.querySelector('[name=styleSource][value=file]');
@@ -92,11 +148,8 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
   function showSettings() {
     settingsAtOpen = {...saved.settings};
     chosenPath = settingsAtOpen.startupStyles || '';
-    for (const input of settings.querySelectorAll('input[type=radio]:not([name=styleSource],[name=toolbarLocation])')) input.checked = saved.settings[input.name] === input.value;
-    // Toolbar location: Off is the same as hiding it from the status bar.
-    const location = toolbarShown() ? toolbarPlace() : 'off';
-    for (const input of settings.querySelectorAll('[name=toolbarLocation]')) input.checked = input.value === location;
-    settingsAtOpen.toolbarLocation = location;
+    for (const input of preferenceRadios) input.checked = saved.settings[input.name] === input.value;
+    toolbar.sync();
     snapshotOn.checked = saved.settings.snapshots !== false;
     importNotice.checked = saved.settings.importNotice !== false;
     removePrintPageNumbers.checked = saved.settings.removePrintPageNumbers === true;
@@ -118,8 +171,8 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
   settings.querySelector('[data-cancel]').onclick = () => settings.close();
   settings.querySelector('[data-apply]').onclick = async () => {
     const patch = {};
-    for (const input of settings.querySelectorAll('input[type=radio]:checked:not([name=styleSource],[name=toolbarLocation])'))
-      if (input.value !== settingsAtOpen[input.name]) patch[input.name] = input.value;
+    for (const input of preferenceRadios)
+      if (input.checked && input.value !== settingsAtOpen[input.name]) patch[input.name] = input.value;
     if (snapshotOn.checked !== (settingsAtOpen.snapshots !== false)) patch.snapshots = snapshotOn.checked;
     if (importNotice.checked !== (settingsAtOpen.importNotice !== false)) patch.importNotice = importNotice.checked;
     if (removePrintPageNumbers.checked !== (settingsAtOpen.removePrintPageNumbers === true))
@@ -142,12 +195,7 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
     const reply = await bridge.saveSettings(patch);
     if (reply.error) return message(settings, reply.error, true);
     receive(reply);
-    const location = settings.querySelector('[name=toolbarLocation]:checked')?.value;
-    if (location && location !== settingsAtOpen.toolbarLocation) {
-      const layout = location === 'off' ? { visible: false } : { visible: true, place: location };
-      showToolbar(layout.visible, layout.place);
-      void bridge.setToolbarLayout?.(layout);
-    }
+    await toolbar.commit();
     settings.close();
   };
 
@@ -357,7 +405,7 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
       }
     } finally { pending = false; }
   });
-  return { showTheme, showSettings, showNumbering, get settings() { return saved.settings; }, initialize: async () => {
+  return { showTheme, showSettings, showNumbering, receiveToolbar: toolbar.receive, get settings() { return saved.settings; }, initialize: async () => {
     if (bridge.getPreferences) receive(await bridge.getPreferences(), false);
   } };
 }

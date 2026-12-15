@@ -234,6 +234,10 @@
 .fd-preference-body legend { font-weight: 650; margin-bottom: 5px; }
 .fd-preference-body label { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
 .fd-preference-body input[type=radio] { margin: 0; }
+.fd-toolbar-options {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+  gap: 8px 20px; margin-bottom: 5px;
+}
 /* Side panel text: size and typeface are separate choices, side by side. */
 .fd-panel-text { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 .fd-panel-text legend { grid-column: 1 / -1; }
@@ -268,6 +272,8 @@
 @media screen {
   #statusbar { display:flex; align-items:center; gap:4px; }
   #statusbar > :not(#fd-file-location) { flex:none; }
+  /* Leave space for zoom, the save indicator and part of the path during long notices. */
+  #fd-status-text { min-width: 0; max-width: max(30%, 100% - 300px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #fd-file-location { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .fd-style-file { display:flex; gap:8px; align-items:center; padding:4px 0; }
   .fd-style-file output { min-width:0; overflow-wrap:anywhere; }

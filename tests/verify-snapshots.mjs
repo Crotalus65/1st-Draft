@@ -95,6 +95,8 @@ try {
   check('a saved document is copied to Backup/<its name> with its path recorded',
     readFileSync(join(folder, 'source.txt'), 'utf8').trim() === original &&
     text(join(folder, list(folder).at(-1))).includes('Second thoughts.'));
+  check('a backup leaves the manuscript marked unsaved',
+    await p.locator('#fd-save-state').getAttribute('data-state') === 'unsaved');
   check('snapshots older than the chosen days are deleted', !existsSync(stale));
 
   // Open Snapshot… opens the copy in its own window, protected from Save.
@@ -109,6 +111,8 @@ try {
   const title = await (await app.browserWindow(s)).evaluate(w => w.getTitle());
   check('a snapshot opens beside the draft as a copy marked (snapshot)',
     title.includes('(snapshot)') && !(await s.evaluate(() => window.__firstDraft.state.path)));
+  check('an untouched snapshot has a neutral save indicator',
+    await s.locator('#fd-save-state').getAttribute('data-state') === 'neutral');
   const restored = join(docs, 'Restored.odt');
   await picker(restored, 'save');
   await type(s, ' Restored edit.');

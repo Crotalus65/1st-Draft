@@ -1,3 +1,9 @@
+# Changes in 1.2.1
+
+- **Align the toolbar** on the left, in the center or on the right under **File → Settings → Appearance**. Each row follows your choice when the toolbar wraps. Existing toolbars start on the left.
+- **Preview position, alignment and icon size** in the current window. Choose **OK** to apply the settings to every window and keep them for next time. **Cancel** or **Esc** restores the previous layout. **Styles → Toolbar Icon Size** stays in sync.
+- **Check the dot beside the file name** on the status bar. Red means unsaved changes, green means all changes are saved, and a hollow gray circle marks an untouched new draft or imported copy. Hover over the dot to read the status.
+
 # Changes in 1.2.0
 
 - **Override formatting one word at a time.** Click inside a word and press Ctrl+I, Ctrl+B or Ctrl+U to switch italics, bold or underline on or off, even when a style supplies that formatting. Select text to change only the selection. At a word boundary the command applies to your next typing.

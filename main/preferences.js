@@ -17,6 +17,7 @@ const ICON_SIZES = ['small', 'default', 'large'];
 // Settings → Toolbar location: above or below the text (3.5.10). "Off" is
 // toolbarVisible false, which the status bar button also switches.
 const TOOLBAR_PLACES = ['top', 'bottom'];
+const TOOLBAR_ALIGNMENTS = ['left', 'center', 'right'];
 const NOTE_FORMATS = ['1', 'a', 'i'];
 const FONT_SOURCES = ['portable', 'installed', 'builtin'];
 // Side panel text: its size and typeface.
@@ -60,6 +61,7 @@ const state = {
   zoom: 1,
   toolbarVisible: true,
   toolbarPlace: 'top',
+  toolbarAlignment: 'left',
   // Styles → Customize Toolbar… (3.7.0): command ids and '|' separators, or
   // null for the standard toolbar. The renderer skips ids it doesn't know.
   toolbarItems: null,
@@ -116,6 +118,7 @@ function load() {
   if (appearance?.toolbarVisible === false) state.toolbarVisible = false;
   if (validZoom(appearance?.zoom)) state.zoom = validZoom(appearance.zoom);
   if (TOOLBAR_PLACES.includes(appearance?.toolbarPlace)) state.toolbarPlace = appearance.toolbarPlace;
+  if (TOOLBAR_ALIGNMENTS.includes(appearance?.toolbarAlignment)) state.toolbarAlignment = appearance.toolbarAlignment;
   state.panel = validPanel(appearance?.panel);
   state.toolbarItems = validItems(appearance?.toolbarItems);
 
@@ -144,7 +147,8 @@ function saveAppearance() {
     const target = path.join(dataDir(), 'toolbar.json');
     fs.writeFileSync(target + '.tmp', JSON.stringify({
       iconSize: state.iconSize, theme: nativeTheme.themeSource, toolbarVisible: state.toolbarVisible,
-      toolbarPlace: state.toolbarPlace, panel: state.panel, toolbarItems: state.toolbarItems, zoom: state.zoom,
+      toolbarPlace: state.toolbarPlace, toolbarAlignment: state.toolbarAlignment,
+      panel: state.panel, toolbarItems: state.toolbarItems, zoom: state.zoom,
     }) + '\n');
     fs.renameSync(target + '.tmp', target);
   } catch { /* keep the session preference on read-only portable media */ }
@@ -162,13 +166,7 @@ function setDarkMode(enabled) {
   menu.refreshChecks();
 }
 
-function setIconSize(size) {
-  if (!ICON_SIZES.includes(size) || state.iconSize === size) return;
-  state.iconSize = size;
-  saveAppearance();
-  menu.refreshChecks();
-  windows.broadcast('toolbar:size', size);
-}
+const setIconSize = iconSize => setToolbarLayout({ iconSize });
 
 // The customized toolbar: a list of plain ids, in every open window at once.
 function validItems(list) {
@@ -182,17 +180,32 @@ function setToolbarItems(list) {
   saveAppearance();
   windows.broadcast('toolbar:items', next);
 }
-// Shown or hidden, at the top or the bottom, in every open window at once.
-const toolbarLayout = () => ({ visible: state.toolbarVisible, place: state.toolbarPlace });
+// Settings, the Styles menu and the status bar all edit the same layout.
+const toolbarLayout = () => ({
+  visible: state.toolbarVisible, place: state.toolbarPlace,
+  alignment: state.toolbarAlignment, iconSize: state.iconSize,
+});
 function setToolbarLayout(layout) {
   const next = { ...toolbarLayout() };
   if (typeof layout?.visible === 'boolean') next.visible = layout.visible;
   if (TOOLBAR_PLACES.includes(layout?.place)) next.place = layout.place;
-  if (next.visible === state.toolbarVisible && next.place === state.toolbarPlace) return;
+  if (TOOLBAR_ALIGNMENTS.includes(layout?.alignment)) next.alignment = layout.alignment;
+  if (ICON_SIZES.includes(layout?.iconSize)) next.iconSize = layout.iconSize;
+  const resized = next.iconSize !== state.iconSize;
+  if (!resized && next.visible === state.toolbarVisible && next.place === state.toolbarPlace &&
+      next.alignment === state.toolbarAlignment) return next;
   state.toolbarVisible = next.visible;
   state.toolbarPlace = next.place;
+  state.toolbarAlignment = next.alignment;
+  state.iconSize = next.iconSize;
   saveAppearance();
+  if (resized) {
+    const choice = Menu.getApplicationMenu()?.getMenuItemById('styles-icons-' + next.iconSize);
+    if (choice && !choice.checked) choice.checked = true;
+    menu.refreshChecks();
+  }
   windows.broadcast('toolbar:layout', next);
+  return next;
 }
 const setToolbarVisible = visible => setToolbarLayout({ visible });
 
@@ -232,7 +245,6 @@ async function setSmartTypography(on) {
 
 function register(handleDocument) {
   const { readStyleSet } = require('./presets.js');
-  handleDocument('toolbar:initialSize', () => state.iconSize);
   handleDocument('fonts:use', (_doc, family) => {
     const next = withRecentFont(recentFonts, family);
     if (next === recentFonts) return;
@@ -244,7 +256,7 @@ function register(handleDocument) {
   handleDocument('toolbar:appearance', doc => {
     doc.panel ??= validPanel(doc.frame?.panel);
     doc.zoom ??= validZoom(doc.frame?.zoom) ?? state.zoom;
-    return { toolbarVisible: state.toolbarVisible, toolbarPlace: state.toolbarPlace,
+    return { toolbar: toolbarLayout(),
       panel: { ...doc.panel, order: state.panel.order }, toolbarItems: state.toolbarItems, zoom: doc.zoom };
   });
   // The zoom a window last used becomes the zoom new windows start with.
@@ -318,7 +330,7 @@ function register(handleDocument) {
   }));
 }
 
-Object.assign(module.exports, { ICON_SIZES, load, startFreshPanel, register, setDarkMode, setSmartTypography, setIconSize, setToolbarVisible, setToolbarLayout, snapshot });
+Object.assign(module.exports, { ICON_SIZES, load, startFreshPanel, register, setDarkMode, setSmartTypography, setIconSize, setToolbarVisible, setToolbarLayout, toolbarLayout, snapshot });
 Object.defineProperties(module.exports, {
   recentFonts: { get: () => recentFonts },
   settings: { get: () => state.settings, enumerable: true },

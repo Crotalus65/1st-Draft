@@ -40,7 +40,7 @@ import { wrapDocument as wrapHtml, unwrapDocument, embedRelativePictures } from 
 import { installFind } from './find.js';
 import { DEFAULT_TOOLBAR, COMMAND_GROUPS, describe, normalizeLayout, layoutGroups, sameLayout } from './commands.js';
 import { openToolbarCustomizer } from './toolbar-customizer.js';
-import { fluentItem, setToolbarSize, toolbarWidth, compactFontSize, reserveStyleWidth, showToolbar, toolbarShown, keepPopupsAbove, MESSAGES } from './toolbar.js';
+import { fluentItem, toolbarWidth, compactFontSize, reserveStyleWidth, showToolbar, toolbarShown, keepPopupsAbove, MESSAGES } from './toolbar.js';
 import { titleCase } from './title-case.js';
 import { attachHelp } from './help.js';
 import { wirePrompts } from './prompts.js';
@@ -460,13 +460,11 @@ function controlGroups() {
 async function initializeWindow() {
   watchDraftColors();
   // Ask for everything startup needs at once instead of one request at a time.
-  const size = bridge.initialSize?.();
   const styles = bridge.newDocumentStyles?.();
   const appearance = bridge.appearance?.();
   await Promise.all([preferences.initialize(), attachWindowMenus(bridge)]);
-  setToolbarSize(await size || 'default');
   const look = await appearance;
-  showToolbar(look?.toolbarVisible !== false, look?.toolbarPlace);
+  preferences.receiveToolbar(look?.toolbar);
   sidePanel.start(look?.panel);
   // The zoom a window last used (3.11.0).
   if (look?.zoom && look.zoom !== 1) applyZoom(look.zoom, { remember: false });
@@ -582,7 +580,7 @@ const state = {
 };
 
 
-const { updateStatusbar, flashStatus, updateLocation, applyZoom, getZoom } = attachStatusbar(editor, endnotes, state,
+const { updateStatusbar, flashStatus, updateLocation, updateSaveState, applyZoom, getZoom } = attachStatusbar(editor, endnotes, state,
   { rememberZoom: factor => { void bridge.rememberZoom?.(factor); } });
 const help = attachHelp(bridge, { focusText: () => editor.focus() });
 painter = attachFormatPainter(editor, { onChange: () => setDirty(true), status: flashStatus });
@@ -605,6 +603,7 @@ function setDirty(dirty) {
   else recovery.cancel();
   if (state.dirty === dirty) return;
   state.dirty = dirty;
+  updateSaveState();
   bridge.setDirty(dirty);
   reportPristine();
 }
@@ -730,8 +729,8 @@ function save(forceDialog = false, clean = false) {
       if (result.needsPath) result = await bridge.showSaveAs(bytes,suggestedName());
       if (result.canceled || !result.path) return false;
       state.path = result.path;
-      updateLocation();
       state.importedFrom = null;
+      updateLocation();
       setDirty(editor.state.doc !== savedDoc || JSON.stringify(getManifest()) !== savedStyles);
       await bridge.setPath(result.path);
       reportPristine();
@@ -877,9 +876,7 @@ async function runAction(action) {
 
 wirePrompts(bridge, () => save(false), flushDraft);
 attachFileDrop(bridge, { status: flashStatus });
-bridge.onToolbarSize(setToolbarSize);
 bridge.onRecentFonts(names => { recentFonts = names; });
-bridge.onToolbarLayout?.(({ visible, place }) => showToolbar(visible, place));
 // A Control Panel group was moved in another window (3.10.0): this one follows.
 bridge.onPanelOrder?.(list => controlPanel.setOrder(list));
 keepPopupsAbove();
@@ -1011,8 +1008,9 @@ bridge.onRestoreDraft?.(async ({snapshot, path, importedFrom}) => {
     setDocumentFonts(snapshot.fonts);
     updateFontMenu();
     editor.setJSON(restored.toJSON(), {resetHistory:true,emitInput:false});
-    state.path = path; state.importedFrom = importedFrom; updateLocation(); state.fidelity = snapshot.fidelity || {};
+    state.path = path; state.importedFrom = importedFrom; state.fidelity = snapshot.fidelity || {};
     state.dirty = true;
+    updateLocation();
     comments.refresh(); endnotes.render(); rebuildToolbar(); refreshPanel(); updateStatusbar();
     const selection = snapshot.selection;
     if (selection && selection.from >= 0 && selection.to <= restored.content.size)

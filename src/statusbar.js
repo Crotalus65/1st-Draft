@@ -41,21 +41,33 @@ export function attachStatusbar(editor, endnotes, state, { rememberZoom = () => 
     flashUntil = Date.now() + 3000;
     statusText.dataset.flash = '';
     statusText.textContent = message;
+    statusText.title = message;
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => {
       if (Date.now() >= flashUntil) updateStatusbar();
     }, 3050);
   }
 
+  const indicator = document.getElementById('fd-save-state');
+  function updateSaveState() {
+    const status = state.dirty ? 'unsaved' : state.path ? 'saved' : 'neutral';
+    const label = status === 'unsaved' ? 'Unsaved changes' : status === 'saved' ? 'All changes saved'
+      : state.importedFrom ? 'Unchanged copy. Save to create an ODT file.' : 'New document. No changes yet.';
+    indicator.dataset.state = status;
+    indicator.title = label;
+    indicator.setAttribute('aria-label', label);
+  }
   function updateLocation() {
     const element=document.getElementById('fd-file-location');
     const name=state.path || state.importedFrom || 'Untitled';
     element.textContent = name;
     element.title = name;
+    updateSaveState();
   }
   function updateStatusbar() {
     if (Date.now() < flashUntil) return;
     delete statusText.dataset.flash;
+    statusText.removeAttribute('title');
     const words = wordCount();
     const noun = words === 1 ? 'word' : 'words';
     const sel = selectionWordCount();
@@ -123,7 +135,8 @@ export function attachStatusbar(editor, endnotes, state, { rememberZoom = () => 
     clearTimeout(selTimer);
     selTimer = setTimeout(updateStatusbar, 80);
   });
+  updateLocation();
   updateStatusbar();
 
-  return { updateStatusbar, flashStatus, updateLocation, applyZoom, getZoom: () => zoomFactor };
+  return { updateStatusbar, flashStatus, updateLocation, updateSaveState, applyZoom, getZoom: () => zoomFactor };
 }

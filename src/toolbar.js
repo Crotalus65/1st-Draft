@@ -125,9 +125,10 @@ export function compactFontSize(host) {
 // (Data/toolbar.json). Find and Replace still opens on its own.
 export const toolbarPlace = () => document.body.dataset.toolbarPlace === 'bottom' ? 'bottom' : 'top';
 export const toolbarShown = () => !document.getElementById('toolbar').classList.contains('fd-toolbar-hidden');
-export function showToolbar(visible, place = toolbarPlace()) {
+export function showToolbar(visible, place = toolbarPlace(), alignment) {
   const host = document.getElementById('toolbar');
   const button = document.getElementById('fd-toolbar-toggle');
+  if (alignment) host.dataset.alignment = alignment;
   host.classList.toggle('fd-toolbar-hidden', !visible);
   document.body.dataset.toolbarPlace = place === 'bottom' ? 'bottom' : 'top';
   const label = visible ? 'Hide the toolbar' : 'Show the toolbar';

@@ -24,6 +24,22 @@
   background: light-dark(#fafafa, #262c2e); user-select: none;
 }
 #statusbar > [aria-hidden] { color: light-dark(#a1a6a3, #7b8882); }
+/* Keep the dot separate from the ellipsized path and give it a larger
+   hover target. Untouched drafts and imports use a hollow neutral ring. */
+#fd-save-state {
+  width: 13px; height: 19px; display: grid; place-items: center;
+}
+#fd-save-state::before {
+  content: ''; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%;
+  border: 1.5px solid light-dark(#777e85, #aab5bc);
+  box-shadow: 0 0 0 1px light-dark(#fff9, #0005);
+}
+#fd-save-state[data-state="unsaved"]::before {
+  border: none; background: light-dark(#ca2737, #ff696f);
+}
+#fd-save-state[data-state="saved"]::before {
+  border: none; background: light-dark(#168349, #53cf8d);
+}
 .fd-zoom {
   min-width: 24px; min-height: 21px; padding: 1px 5px; border: 1px solid light-dark(#c9d1cb, #53615a);
   border-radius: 4px; font: inherit; font-variant-numeric: tabular-nums;
@@ -251,6 +267,15 @@
 #toolbar.fd-toolbar-hidden > .stilo-toolbar { display: none; }
 /* Find, Link and Image when the toolbar's layout leaves them out (3.7.0). */
 #toolbar .stilo-toolbar__group.fd-service { display: none; }
+/* Align each line independently, including lines inside an oversized
+   command group. A scrollable compact row must keep its first item in reach. */
+#toolbar[data-alignment="center"] { --fd-toolbar-justify: safe center; }
+#toolbar[data-alignment="right"] { --fd-toolbar-justify: safe flex-end; }
+#toolbar > .stilo-toolbar:not(.stilo-toolbar--compact),
+#toolbar > .stilo-toolbar:not(.stilo-toolbar--compact) > .stilo-toolbar__group,
+#toolbar > .stilo-toolbar > .stilo-toolbar__row {
+  justify-content: var(--fd-toolbar-justify, flex-start);
+}
 /* A customized group wider than the window wraps inside itself too. */
 #toolbar > .stilo-toolbar:not(.stilo-toolbar--compact) > .stilo-toolbar__group { flex-wrap: wrap; min-width: 0; }
 #toolbar.fd-toolbar-hidden:not(:has(> .stilo-find-bar:not([hidden]))) { display: none; }

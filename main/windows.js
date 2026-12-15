@@ -406,7 +406,7 @@ function register() {
     doc.ready = true;
     chrome.syncCaption(doc, preferences.theme);
     doc.win.webContents.send('preferences:changed', preferences.snapshot());
-    doc.win.webContents.send('toolbar:size', preferences.iconSize);
+    doc.win.webContents.send('toolbar:layout', preferences.toolbarLayout());
     doc.win.webContents.send('fonts:recent', preferences.recentFonts);
     for (const notice of doc.pendingNotices.splice(0)) doc.win.webContents.send('app:notice', notice);
     if (doc.pendingDraft) {

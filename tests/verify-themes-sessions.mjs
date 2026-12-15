@@ -278,6 +278,8 @@ try {
   second = firstIsDraft ? page : pages[1]; page = firstIsDraft ? pages[1] : page;
   assert.equal(await text(page),'Research manuscript');
   assert.ok(await dirty(second));
+  assert.equal(await page.locator('#fd-save-state').getAttribute('data-state'), 'saved');
+  assert.equal(await second.locator('#fd-save-state').getAttribute('data-state'), 'unsaved');
   assert.equal(await second.locator('#editor-scroll [data-kind=footnote] .fd-endnote-text').innerText(),'A source note');
   assert.equal(await second.evaluate(()=>window.__firstDraft.editor.state.doc.attrs.comments[0].text),'Check the citation');
   assert.equal((await second.evaluate(()=>window.firstDraft.getPreferences())).theme.palettes.dark.paper,'#302922');
