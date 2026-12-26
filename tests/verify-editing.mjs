@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron } from 'playwright-core';
 import { unzipSync, strFromU8 } from 'fflate';
+import { writeClipboard } from './clipboard.mjs';
 
 const portable = mkdtempSync(join(tmpdir(), 'firstdraft-editing-'));
 const output = process.env.FD_TEST_OUTPUT || portable;
@@ -99,14 +100,14 @@ try {
   });
   await page.keyboard.press('Delete');
   check('the Delete key still deletes text', (await body.innerText()).trim() === '');
-  await app.evaluate(({ clipboard }) => clipboard.write({ text:'Plain marker', html:'<b>Rich marker</b>' }));
+  await writeClipboard(app, { text:'Plain marker', html:'<b>Rich marker</b>' });
   await body.press('Control+Shift+v');
   await page.waitForFunction(() => window.__firstDraft.editor.getText() === 'Plain marker');
   check('Ctrl+Shift+V uses the plain clipboard representation', await body.locator('b,strong').count() === 0);
-  await app.evaluate(({ BrowserWindow, clipboard }, id) => {
+  await writeClipboard(app, { text: 'NativeSample', html: '<b>formatted</b>' });
+  await app.evaluate(({ BrowserWindow }, id) => {
     const w = BrowserWindow.fromId(id);
     w.focus();
-    clipboard.write({ text: 'NativeSample', html: '<b>formatted</b>' });
     for (const type of ['keyDown', 'keyUp'])
       w.webContents.sendInputEvent({ type, keyCode: 'V', modifiers: ['control', 'shift'] });
   }, winId);

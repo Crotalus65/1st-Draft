@@ -219,9 +219,10 @@ function openFailure(filePath, err) {
 // `frame` places the window of a document that a restored session brings back.
 async function openFile(filePath, source = null, restoreId = null, frame = null) {
   const odt = isOdt(filePath);
-  let content;
+  let content, onDisk;
   try {
     content = await fs.promises.readFile(filePath);
+    onDisk = digest(content);
     if (!odt && !isDocx(filePath)) content = decodeText(content);
   } catch (err) {
     if (restoreId) await session.store.change(next => next.delete(restoreId)).catch(() => {});
@@ -236,7 +237,7 @@ async function openFile(filePath, source = null, restoreId = null, frame = null)
   doc.pendingImport = filePath;
   doc.importing = new Promise(resolve => { doc.importFinished = resolve; });
   doc.resourceBase = filePath;
-  doc.fileDigest = odt ? digest(content) : null;
+  doc.fileDigest = onDisk;
   // A snapshot from the Backup folder opens as a copy: Save asks for a name,
   // so the snapshot itself never changes.
   const payload = { path: filePath, content, odt, docx: isDocx(filePath), snapshot: odt && snapshots.isSnapshot(filePath) };
@@ -250,13 +251,14 @@ function findFileArg(argv) {
   const hit = argv.slice(app.isPackaged ? 1 : 2).find(a => isDocument(a) && fs.existsSync(a));
   return hit ? path.resolve(hit) : null;
 }
-function isOpen(file) {
-  return [...windows.all()].find(doc => [doc.path, doc.pendingImport, doc.importedFrom].some(p => sameFile(file, p)));
-}
-// A document that is already open comes to the front instead of opening twice.
+// A document that is already open comes to the front instead of opening
+// twice. If another program has changed the file since, the window no longer
+// shows what is on disk, and the file opens anew.
 async function openOnce(file, source) {
-  const open = isOpen(file);
-  if (!open) return openFile(file, source);
+  const holders = [...windows.all()].filter(doc => [doc.path, doc.pendingImport, doc.importedFrom].some(p => sameFile(file, p)));
+  const onDisk = holders.length ? await fs.promises.readFile(file).then(digest, () => null) : null;
+  const open = holders.find(doc => !onDisk || !doc.fileDigest || doc.fileDigest === onDisk);
+  if (!open || open.win.isDestroyed()) return openFile(file, source);
   if (open.win.isMinimized()) open.win.restore();
   open.win.focus();
   return { loaded: true };
@@ -364,9 +366,31 @@ async function openDropped(doc, files) {
   return { opened };
 }
 
+// File → Open starts in the folder of the last document opened or saved.
+// Without a folder Electron would start in Downloads every time.
+async function openFolder() {
+  for (const file of recents.list()) {
+    const folder = path.dirname(file);
+    if (await fs.promises.access(folder).then(() => true, () => false)) return folder;
+  }
+  return app.getPath('documents');
+}
+
+// For Paste as Markdown and Paste as HTML Source.
+async function readClipboard() {
+  const data = { text: '', html: '' };
+  for (const item of await clipboard.read()) {
+    if (!data.text && item.types.includes('text/plain')) data.text = await (await item.getType('text/plain')).text();
+    if (!data.html && item.types.includes('text/html')) data.html = await (await item.getType('text/html')).text();
+  }
+  return data;
+}
+
 function register(handleDocument) {
   handleDocument('doc:showOpen', async doc => {
-    const result = await dialog.showOpenDialog(doc.win, { title: 'Open document', filters: OPEN_FILTERS, properties: ['openFile'] });
+    const result = await dialog.showOpenDialog(doc.win, {
+      title: 'Open document', defaultPath: await openFolder(), filters: OPEN_FILTERS, properties: ['openFile'],
+    });
     if (result.canceled || !result.filePaths.length || doc.win.isDestroyed()) return { canceled: true };
     return openOnce(result.filePaths[0], doc);
   });
@@ -407,7 +431,7 @@ function register(handleDocument) {
       const data = await fs.promises.readFile(file);
       const content = odt || docx ? data : decodeText(data);
       const token = crypto.randomUUID();
-      doc.revertRead = { file, token, fileDigest: odt ? digest(content) : null };
+      doc.revertRead = { file, token, fileDigest: digest(data) };
       return { path: file, odt, docx, content, token, snapshot: odt && snapshots.isSnapshot(file) };
     } catch (err) { return { error: err.message }; }
   });
@@ -425,7 +449,7 @@ function register(handleDocument) {
     } else if (sameFile(read.file, doc.protectedPath)) {
       doc.protectedPath = null;
     }
-    doc.path = read.fileDigest && !protectedFile ? read.file : null;
+    doc.path = isOdt(read.file) && !protectedFile ? read.file : null;
     doc.importedFrom = doc.path ? null : read.file;
     doc.dirty = false;
     doc.pristine = false;
@@ -481,7 +505,7 @@ function register(handleDocument) {
   handleDocument('doc:exportHtml', (doc, name, html) => exportFile(doc, 'html', name, () => html));
   handleDocument('doc:exportDocx', (doc, name, bytes) => exportFile(doc, 'docx', name, () => Buffer.from(bytes)));
   handleDocument('doc:exportImage', readImage);
-  handleDocument('doc:readClipboard', () => ({ text: clipboard.readText(), html: clipboard.readHTML() }));
+  handleDocument('doc:readClipboard', readClipboard);
   handleDocument('doc:saveError', (doc, message) => windows.reportError(doc, 'Could not save the document', String(message)));
   // File → Print… opens the preview, with its Print button ready.
   handleDocument('doc:print', (doc, title) => printPreview(doc, title));
@@ -515,4 +539,4 @@ async function openSnapshot(doc) {
   await openOnce(result.filePaths[0], doc);
 }
 
-Object.assign(module.exports, { register, openFile, openOnce, openSnapshot, launchDocument, findFileArg, isOpen, refreshPrintPreviews });
+Object.assign(module.exports, { register, openFile, openOnce, openSnapshot, launchDocument, findFileArg, refreshPrintPreviews });

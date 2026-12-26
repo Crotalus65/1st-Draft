@@ -134,6 +134,15 @@ try {
   await open(p, chapter);
   await p.waitForTimeout(500);
   check('File → Open brings an open document forward', await windows() === 1);
+  check('and its dialog starts in the folder of the last document', await app.evaluate(() => globalThis.asked.defaultPath) === novel);
+  // Another program has changed the file since: it opens as it is on disk.
+  const parts = unzipSync(readFileSync(chapter)), ours = readFileSync(chapter);
+  parts['content.xml'] = strToU8(strFromU8(parts['content.xml']).replace('First novel.', 'Edited elsewhere.'));
+  writeFileSync(chapter, zipSync({ mimetype: [parts.mimetype, { level: 0 }], ...parts }));
+  const changed = await openInNew(p, chapter);
+  check('unless the file has changed on disk since', (await changed.evaluate(() => window.__firstDraft.editor.getText())).includes('Edited elsewhere.'));
+  await close(changed);
+  writeFileSync(chapter, ours);
   let q = await (async () => {
     const next = app.waitForEvent('window');
     await click(p, 'file-new');

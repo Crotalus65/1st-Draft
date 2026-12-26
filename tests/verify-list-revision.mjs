@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { _electron } from 'playwright-core';
 import { unzipSync, strFromU8 } from 'fflate';
+import { writeClipboard } from './clipboard.mjs';
 
 const out = resolve(process.env.FD_TEST_OUTPUT || mkdtempSync(join(tmpdir(), 'fd-list-revision-')));
 mkdirSync(out, { recursive: true });
@@ -125,7 +126,7 @@ try {
   const sample=readFileSync(new URL('./paste-blank-lines.txt',import.meta.url),'utf8').replace(/\r\n?/g,'\n');
   for (const [shortcut,text] of [['Control+v',sample],['Control+Shift+v',sample.replaceAll('\n','\r\n')]]) {
     await setText('<p></p>');
-    await app.evaluate(({clipboard},text)=>{clipboard.clear();clipboard.writeText(text);},text);
+    await writeClipboard(app,{text});
     await page.keyboard.press(shortcut);
     await page.waitForFunction(()=>window.__firstDraft.editor.getText().includes('Matthew'));
     assert.deepEqual(await values(),sample.split('\n'));

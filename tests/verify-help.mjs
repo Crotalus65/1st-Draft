@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron } from 'playwright-core';
+import { readClipboard, writeClipboard } from './clipboard.mjs';
 
 const profile = mkdtempSync(join(tmpdir(), 'fd-help-'));
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -230,7 +231,7 @@ try {
     },
     'Cut, Copy, Paste': async (name, keys) => {
       assert.equal(keys.join(), 'Ctrl+X,Ctrl+C,Ctrl+V');
-      const clip = () => app.evaluate(({ clipboard }) => clipboard.readText());
+      const clip = () => readClipboard(app);
       await app.evaluate(({ clipboard }) => clipboard.clear());
       await setDoc();
       await press('Ctrl+C');
@@ -242,7 +243,7 @@ try {
       check('Ctrl+V: Paste', (await text()) === 'alpha beta gamma');
     },
     'Paste as plain text': async (name, [key]) => {
-      await app.evaluate(({ clipboard }) => clipboard.write({ text: 'plain words', html: '<p>plain <b>words</b></p>' }));
+      await writeClipboard(app, { text: 'plain words', html: '<p>plain <b>words</b></p>' });
       await setDoc('<p></p>', 1, 1);
       await press('Ctrl+V');
       assert.match(await html(), /<strong>words<\/strong>/);

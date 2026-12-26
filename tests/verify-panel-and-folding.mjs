@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron } from 'playwright-core';
 import { unzipSync, strFromU8 } from 'fflate';
+import { writeClipboard } from './clipboard.mjs';
 
 const profile = mkdtempSync(join(tmpdir(), 'fd-panel-'));
 const launch = () => _electron.launch({
@@ -316,7 +317,7 @@ try {
   const opened = await placed();
   await bubble.locator('textarea').pressSequentially('A far comment.');
   await page.waitForTimeout(150);
-  await app.evaluate(({ clipboard }) => clipboard.writeText('Pasted text that runs long. '.repeat(30)));
+  await writeClipboard(app, { text: 'Pasted text that runs long. '.repeat(30) });
   await page.keyboard.press('Control+v');
   await page.waitForTimeout(150);
   const settled = await placed();

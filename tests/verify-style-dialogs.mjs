@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { _electron } from 'playwright-core';
 import { unzipSync, strFromU8 } from 'fflate';
+import { writeClipboard } from './clipboard.mjs';
 
 const portable = mkdtempSync(join(tmpdir(), 'firstdraft-independent-'));
 const output = process.env.FD_TEST_OUTPUT;
@@ -237,7 +238,7 @@ try {
     window.__firstDraft.editor.focus('end');
     return p.outerHTML;
   },old);
-  await app.evaluate(({clipboard},s)=>clipboard.write({text:'Copied archive',html:s}),html);
+  await writeClipboard(app,{text:'Copied archive',html});
   const windowHandle=await app.browserWindow(page);
   await windowHandle.evaluate(w=>{w.focus();w.webContents.paste();});
   await windowHandle.dispose();

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { _electron } from 'playwright-core';
 import { unzipSync, strFromU8 } from 'fflate';
+import { writeClipboard } from './clipboard.mjs';
 const dir = process.env.FD_TEST_OUTPUT || mkdtempSync(join(tmpdir(), 'fd191-'));
 mkdirSync(dir, { recursive: true });
 const portable = mkdtempSync(join(tmpdir(), 'fd-style-docs-'));
@@ -70,10 +71,7 @@ async function native(p, method) {
   await p.waitForTimeout(130);
 }
 async function setClip(data) {
-  await app.evaluate(({ clipboard }, value) => {
-    clipboard.clear();
-    clipboard.write(value);
-  }, data);
+  await writeClipboard(app, data);
 }
 try {
   const p = await ready(await app.firstWindow());

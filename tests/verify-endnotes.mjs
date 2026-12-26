@@ -4,11 +4,12 @@
 import { includeToolbarCommands } from './toolbar-profile.mjs';
 import { unzipSync,strFromU8 } from 'fflate';
 import { _electron as electron } from 'playwright-core';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, renameSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readClipboard, writeClipboard } from './clipboard.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'firstdraft-endnotes-'));
 const stylesDir = join(dir, 'Styles');
@@ -87,9 +88,7 @@ async function clip(p, op) {
   await p.waitForFunction(() => document.hasFocus());
   if (op !== 'paste') await app.evaluate(({clipboard}) => clipboard.clear());
   await app.evaluate(({BrowserWindow}, [id, op]) => BrowserWindow.fromId(id).webContents[op](), [target, op]);
-  if (op !== 'paste') await app.evaluate(async ({clipboard}) => {
-    for (let i=0; i<120 && !clipboard.readHTML(); i++) await new Promise(r => setTimeout(r, 15));
-  });
+  if (op !== 'paste') await readClipboard(app, 'text/html');
 }
 async function configureSave(path) {
   await app.evaluate(({dialog},path)=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:path});},path);
@@ -135,7 +134,7 @@ try {
   await noteItems(a).nth(2).getByRole('button',{name:'Edit endnote 3'}).click();
   await active(a).waitFor();
   await a.keyboard.press('Control+a');
-  await app.evaluate(({clipboard})=>clipboard.writeHTML('<p>Clark, <em>A Working Title</em>, 23. <a href="https://example.org/source">Source</a></p><p>Clark second paragraph.</p>'));
+  await writeClipboard(app,{html:'<p>Clark, <em>A Working Title</em>, 23. <a href="https://example.org/source">Source</a></p><p>Clark second paragraph.</p>'});
   await clip(a,'paste');
   await active(a).locator('em').waitFor();
   await a.locator('[data-note-done]').click();
@@ -164,7 +163,7 @@ try {
   const b = await openNew(a);
   await focusBody(b); await b.keyboard.insertText('Destination.'); await add(b,0,'Destination original.');
   await select(a,2,'all'); await clip(a,'copy');
-  const clipboardHtml=await app.evaluate(({clipboard})=>clipboard.readHTML());
+  const clipboardHtml=await readClipboard(app,'text/html');
   check('operating-system HTML clipboard carries the selected note and its rich body', clipboardHtml.includes('data-fd-endnotes') && clipboardHtml.includes('A Working Title') && !clipboardHtml.includes('Adams first.'));
   await select(b,0); await b.keyboard.press('Enter'); await clip(b,'paste');
   await b.waitForFunction(()=>document.querySelectorAll('#editor sup[data-fd-note]').length===2);
@@ -286,7 +285,8 @@ try {
   const restarted=await openNew(await ready(await app.firstWindow()));
   check('a new document after relaunch starts with the built-in styles even after loading styles', await onlyBody(restarted));
   renameSync(join(stylesDir,'Other.json'),join(stylesDir,'Other.off'));
-  await configureOpen(twin);
+  // B.odt itself is open in a restored window, and would come to the front.
+  const again=join(dir,'Again B.odt'); copyFileSync(twin,again); await configureOpen(again);
   await restarted.evaluate(()=>window.firstDraft.showOpen());
   await restarted.waitForFunction(()=>window.__firstDraft.state.path?.endsWith('B.odt'));
   check('reopening ODT preserves its own styles and independent notes with its style sheet removed', await heading(restarted)==='Other heading' && (await keys(restarted)).length===5 && new Set(await keys(restarted)).size===5);

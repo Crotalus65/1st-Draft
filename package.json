@@ -13,10 +13,10 @@
   },
   "devDependencies": {
     "docx": "9.16.2",
-    "electron": "41.7.1",
+    "electron": "45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "0.28.2",
-    "fflate": "0.8.2",
+    "fflate": "0.8.4",
     "mammoth": "1.13.0",
     "marked": "15.0.12",
     "playwright-core": "^1.65.1",

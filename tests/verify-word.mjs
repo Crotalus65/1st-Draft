@@ -2,7 +2,7 @@
 // the real File menu. Exports are read back by 1st Draft's own Word reader.
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { unzipSync, strFromU8 } from 'fflate';
 import { _electron } from 'playwright-core';
@@ -231,8 +231,11 @@ try {
   check('The working copy is named in the title bar', (await (await app.browserWindow(p)).evaluate(w => w.getTitle())).includes('(working copy)'));
   await closeNotice(p);
   p = await fresh(p);
-  await open(p, savedCopy);
-  check('A file 1st Draft saved opens in place with no notice', (await state(p)).path === savedCopy && !(await notice(p)));
+  // The saved file is still open in another window, and would come to the front.
+  const again = join(dirname(savedCopy), 'Again.odt');
+  copyFileSync(savedCopy, again);
+  await open(p, again);
+  check('A file 1st Draft saved opens in place with no notice', (await state(p)).path === again && !(await notice(p)));
 
   // ---- Clean-ups for text from Writer.
   p = await fresh(p);
@@ -259,12 +262,14 @@ try {
   await p.waitForTimeout(300);
   const settings = JSON.parse(readFileSync(join(profile, 'Data', 'settings.json'), 'utf8'));
   check('"Don\'t show this again" is remembered', settings.importNotice === false);
+  // A file that is open already would come to the front, so each window gets its own.
+  const another = name => { const file = join(dirname(savedCopy), name + '.odt'); copyFileSync(writer, file); return file; };
   p = await fresh(p);
-  await open(p, writer);
+  await open(p, another('Notes 2'));
   check('With the notice off, a Writer document still opens as a copy, quietly', !(await notice(p)) && (await state(p)).path === null);
   await p.evaluate(async () => { await window.firstDraft.saveSettings({ importNotice: true }); });
   p = await fresh(p);
-  await open(p, writer);
+  await open(p, another('Notes 3'));
   check('Settings can turn the notice back on', (await notice(p))?.title === 'Opened as a copy');
   await closeNotice(p);
 

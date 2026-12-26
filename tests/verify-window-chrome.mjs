@@ -9,6 +9,7 @@ import {tmpdir} from 'node:os';
 import {strFromU8,unzipSync} from 'fflate';
 import {_electron} from 'playwright-core';
 import catalog from '../shared/theme.js';
+import { readClipboard } from './clipboard.mjs';
 
 const root=mkdtempSync(join(tmpdir(),'1st Draft chrome '));
 const out=resolve(process.env.FD_TEST_OUTPUT || join(root,'check'));
@@ -187,7 +188,7 @@ try {
   await hex.focus(); await hex.evaluate(el => el.setSelectionRange(1,7)); await hex.press('Shift+F10');
   await settings.getByRole('menu',{name:'Context menu'}).waitFor();
   await item(a,'Copy').click();
-  assert.equal(await app.evaluate(({clipboard})=>clipboard.readText()),'623145');
+  assert.equal(await readClipboard(app),'623145');
   await settings.locator('[data-key=title-symbol]').fill('#ffecab');await assertOverlay(a,'#623145','#ffecab');
   assert.notEqual((await b.evaluate(()=>window.firstDraft.getPreferences())).theme.palettes.light['title-bar'],'#623145');
   await focus(b); await assertOverlay(a,upgraded.palettes.light['title-inactive'],upgraded.palettes.light['title-inactive-symbol']);

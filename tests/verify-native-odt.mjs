@@ -192,8 +192,10 @@ try {
   await picker(protectedFile);await menu(broken,'file-clean-copy');await notice(broken).waitFor();
   check('Clean Copy also protects the source after the working copy has its own filename',readFileSync(protectedFile).equals(original));
   await notice(broken).getByRole('button').click();
-  const after=await fresh(broken);await open(after,safe);
-  check('Reopening the independent ODT permits normal editing and in-place Save',(await state(after)).path===safe && !await notice(after).isVisible());
+  // The copy itself is open in this window, and would come to the front.
+  const second=join(dir,'Archive again.odt');copyFileSync(safe,second);
+  const after=await fresh(broken);await open(after,second);
+  check('Reopening the independent ODT permits normal editing and in-place Save',(await state(after)).path===second && !await notice(after).isVisible());
   const changed=unzipSync(readFileSync(working));
   changed['content.xml']=strToU8(strFromU8(changed['content.xml']).replace('Opening passage.','Changed outside.'));
   changed['styles.xml']=strToU8(strFromU8(changed['styles.xml']).replaceAll('style:num-format="i"','style:num-format="I"'));
