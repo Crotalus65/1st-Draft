@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  exe:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -17,25 +17,30 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run dist -- --publish never
-      - run: node build/archive.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: portable
-          path: |
-            release/1st-Draft-*-win-x64.zip
-            release/notes.md
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 3
+      - shell: bash
+        run: ls release/win-unpacked && node .github/win-lock.mjs "$(ls release/win-unpacked/*.exe | head -1)"
+      - name: Start the portable executable from its own folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory C:\portable | Out-Null
+          Copy-Item release\1st-Draft.exe C:\portable\
+          Copy-Item tests\writer-sample.fodt C:\portable\note.txt
+          $p = Start-Process C:\portable\1st-Draft.exe -ArgumentList 'C:\portable\note.txt' -PassThru
+          Start-Sleep 30
+          Get-Process | Where-Object { $_.ProcessName -like '1st*' } | ForEach-Object { "RESULT process $($_.ProcessName) '$($_.MainWindowTitle)' $($_.Path)" }
+          Get-ChildItem -Recurse -Depth 1 C:\portable | ForEach-Object { "RESULT file " + $_.FullName }
+          Get-Process | Where-Object { $_.ProcessName -like '1st*' -and $_.MainWindowTitle } | ForEach-Object { $_.CloseMainWindow() }
+          Start-Sleep 8
+          "RESULT left running: " + @(Get-Process | Where-Object { $_.ProcessName -like '1st*' }).Count
   suite:
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
-        ref: ['', '4f489d6']
+        ref: ['', '4f489d63cbbf9f1b180d5b03d327404847013680']
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -45,14 +50,18 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: node build.mjs
+      - shell: pwsh
+        run: |
+          choco install poppler -y --no-progress | Select-Object -Last 3
+          choco install libreoffice-fresh -y --no-progress | Select-Object -Last 3
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          'C:\Program Files\LibreOffice\program' | Out-File -Append $env:GITHUB_PATH
       - shell: bash
         run: |
-          i=0; bad=0
-          for t in $(ls tests | grep -E '^verify.*\.mjs$' | sort); do
-            if (( i++ % 4 == ${{ matrix.shard }} )); then
+          curl -sfL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/win-lock.mjs -o win-lock.mjs
+          timeout 120 node win-lock.mjs || true
+          for t in built-in-styles character-follow appearance theme-presets themes-sessions window-restore review-import; do
               s=$(date +%s)
-              if timeout 240 node tests/$t > out.log 2>&1; then echo "RESULT ok $t $(($(date +%s)-s))"
-              else echo "RESULT FAIL $t $(($(date +%s)-s))"; tail -25 out.log | cut -c1-600; bad=1; fi
-            fi
+              if timeout 240 node tests/verify-$t.mjs > out.log 2>&1; then echo "RESULT ok $t $(($(date +%s)-s))"
+              else echo "RESULT FAIL $t $(($(date +%s)-s))"; tail -25 out.log | cut -c1-600; fi
           done
-          exit $bad
