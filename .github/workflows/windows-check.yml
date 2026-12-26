@@ -5,63 +5,43 @@ on:
 permissions:
   contents: read
 jobs:
-  exe:
-    runs-on: windows-latest
-    timeout-minutes: 25
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
       - run: npm ci
       - run: npm run dist -- --publish never
-      - shell: bash
-        run: ls release/win-unpacked && node .github/win-lock.mjs "$(ls release/win-unpacked/*.exe | head -1)"
-      - name: Start the portable executable from its own folder
-        shell: pwsh
+      - run: |
+          sha256sum release/1st-Draft.exe | sed 's/^/RESULT /'
+          cd release/win-unpacked; find . -type f -print0 | sort -z | xargs -0 sha256sum | sed 's/^/RESULT /'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-build
+          path: release/1st-Draft.exe
+          compression-level: 0
+          retention-days: 1
+  start:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: C:\portable
+      - shell: pwsh
         run: |
-          New-Item -ItemType Directory C:\portable | Out-Null
-          Copy-Item release\1st-Draft.exe C:\portable\
-          Copy-Item tests\writer-sample.fodt C:\portable\note.txt
-          $p = Start-Process C:\portable\1st-Draft.exe -ArgumentList 'C:\portable\note.txt' -PassThru
+          Set-Content C:\portable\note.txt 'Hello from Windows.'
+          Start-Process C:\portable\1st-Draft.exe -ArgumentList 'C:\portable\note.txt'
           Start-Sleep 30
-          Get-Process | Where-Object { $_.ProcessName -like '1st*' } | ForEach-Object { "RESULT process $($_.ProcessName) '$($_.MainWindowTitle)' $($_.Path)" }
+          Get-Process | Where-Object { $_.ProcessName -like '1st*' } | ForEach-Object { "RESULT process $($_.ProcessName) '$($_.MainWindowTitle)'" }
           Get-ChildItem -Recurse -Depth 1 C:\portable | ForEach-Object { "RESULT file " + $_.FullName }
           Get-Process | Where-Object { $_.ProcessName -like '1st*' -and $_.MainWindowTitle } | ForEach-Object { $_.CloseMainWindow() }
           Start-Sleep 8
           "RESULT left running: " + @(Get-Process | Where-Object { $_.ProcessName -like '1st*' }).Count
-  suite:
-    runs-on: windows-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        ref: ['', '4f489d63cbbf9f1b180d5b03d327404847013680']
-    steps:
-      - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: ${{ matrix.ref }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: node build.mjs
-      - shell: pwsh
-        run: |
-          choco install poppler -y --no-progress | Select-Object -Last 3
-          choco install libreoffice-fresh -y --no-progress | Select-Object -Last 3
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          'C:\Program Files\LibreOffice\program' | Out-File -Append $env:GITHUB_PATH
-      - shell: bash
-        run: |
-          curl -sfL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/win-lock.mjs -o win-lock.mjs
-          timeout 120 node win-lock.mjs || true
-          for t in built-in-styles character-follow appearance theme-presets themes-sessions window-restore review-import; do
-              s=$(date +%s)
-              if timeout 240 node tests/verify-$t.mjs > out.log 2>&1; then echo "RESULT ok $t $(($(date +%s)-s))"
-              else echo "RESULT FAIL $t $(($(date +%s)-s))"; tail -25 out.log | cut -c1-600; fi
-          done
