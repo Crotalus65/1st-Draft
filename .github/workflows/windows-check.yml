@@ -1,0 +1,58 @@
+name: Check on Windows (temporary)
+on:
+  push:
+    branches: [claude/windows-check]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run dist -- --publish never
+      - run: node build/archive.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portable
+          path: |
+            release/1st-Draft-*-win-x64.zip
+            release/notes.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  suite:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+        ref: ['', '4f489d6']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node build.mjs
+      - shell: bash
+        run: |
+          i=0; bad=0
+          for t in $(ls tests | grep -E '^verify.*\.mjs$' | sort); do
+            if (( i++ % 4 == ${{ matrix.shard }} )); then
+              s=$(date +%s)
+              if timeout 240 node tests/$t > out.log 2>&1; then echo "RESULT ok $t $(($(date +%s)-s))"
+              else echo "RESULT FAIL $t $(($(date +%s)-s))"; tail -25 out.log | cut -c1-600; bad=1; fi
+            fi
+          done
+          exit $bad
