@@ -1,4 +1,4 @@
-# 1st Draft 1.2.1
+# 1st Draft 1.2.2
 
 1st Draft is a portable Windows x64 word processor for first drafts. Each manuscript opens in its own continuous editing window. OpenDocument Text (.odt) is the native file format.
 
@@ -12,7 +12,7 @@ The last line of the **Help** menu is the version of the running copy of 1st Dra
 
 ## Saving documents
 
-**File → Save** suggests **Untitled.odt** for a new draft. Open an ODT that 1st Draft saved in **File → Open** and press **Ctrl+S** after editing to update the same file. Documents from Writer or Word, and Rich Text files, open as copies (see **Working with LibreOffice Writer** and **Open text and Rich Text files**). **File → Save As…** gives a draft another name. 1st Draft writes a temporary package and replaces the destination only after the package has been written successfully. If an open file has been edited on disk, Save prompts you to use a separate name or reopen the updated file.
+**File → Save** suggests **Untitled.odt** for a new draft. Open an ODT that 1st Draft saved in **File → Open** and press **Ctrl+S** after editing to update the same file. Documents from Writer or Word, and Rich Text files, open as copies (see **Working with LibreOffice Writer** and **Open text and Rich Text files**). **File → Save As…** gives a draft another name. 1st Draft writes a temporary package and replaces the destination only after the package has been written successfully. If another program, such as a virus scanner or a sync program, holds the file for a moment, 1st Draft tries again for about two seconds before it reports a problem. If an open file has been edited on disk, Save prompts you to use a separate name or reopen the updated file.
 
 HTML, Markdown, plain-text and Rich Text files appear in the main Open filter. The first Save suggests an ODT with the same base name. Your previous manuscript stays available. **File → Export** offers **PDF…**, **HTML…**, **Word (.docx)…** and **Save a Copy Without Comments…**, in that order. Export keeps the current editing window and its saved or unsaved state. Windows Explorer’s **Open with** can open an ODT, or any other file 1st Draft reads, with the portable executable. You can also drag a document from a folder and drop it on a 1st Draft window (see **Other editor features**).
 
@@ -84,7 +84,7 @@ The toolbar and Control Panel font pickers show up to four recently chosen fonts
 
 ## Snapshots
 
-1st Draft keeps dated copies of your drafts in a **Backup** folder beside the executable. It creates the folder the first time it needs it. Every hour, by default, each open document that changed since it was opened or last copied is saved as an ordinary ODT file. Each document's copies go in a folder named after it, for example **Backup\Chapter 1\Chapter 1 2026-11-30 14-05.odt**. Untitled drafts go in **Backup\Untitled**. Copies older than 30 days are deleted.
+1st Draft keeps dated copies of your drafts in a **Backup** folder beside the executable. It creates the folder the first time it needs it. Every hour, by default, each open document that changed since it was opened or last copied is saved as an ordinary ODT file. A saved document that changed since its last copy is copied once more when you close it or exit. Each document's copies go in a folder named after it, for example **Backup\Chapter 1\Chapter 1 2026-11-30 14-05.odt**. Another document with the same name gets a folder of its own, such as **Backup\Chapter 1 (2)**, and so does a document you move to another folder. The file **source.txt** in each folder names the document. Untitled drafts go in **Backup\Untitled**. Copies older than 30 days are deleted.
 
 In **File → Settings → Files**, under **Snapshots**, you can turn snapshots off, or choose how often to save one (every 1 to 99 hours) and how long to keep them (1 to 99 days).
 
@@ -166,7 +166,7 @@ Writer and 1st Draft share editable text, named paragraph and character styles, 
 
 A saved ODT records a list’s marker, starting value, item restarts and links between continued lists. An imported alphabetic list keeps its original sequence after Z, including Writer lists that use **AA, BB, CC**. Simple prefixes and suffixes such as **(aa)** and levels with their own markers also carry through.
 
-When you open a Word document, paragraph styles keep their font family and size, including fonts inherited from a parent style or supplied by the Word theme. You can change them under **Styles → Paragraph Styles…**. To display a particular face, install it in Windows or place the font file in the portable **Fonts** folder.
+When you open a Word document, blank paragraphs, tabs and repeated spaces stay as they are, and paragraph styles keep their font family and size, including fonts inherited from a parent style or supplied by the Word theme. You can change them under **Styles → Paragraph Styles…**. To display a particular face, install it in Windows or place the font file in the portable **Fonts** folder.
 
 Opening a Writer or Word document is a convenient way to bring its text into 1st Draft. The intended direction is the other way: draft in 1st Draft, then lay out in Writer, Word, Scribus or InDesign.
 
@@ -221,7 +221,7 @@ The first note in a new draft creates **Endnote Text**, the existing paragraph s
 ## Other editor features
 
 - **Tab** types a tab character in the text (Word and Writer keep it as a real tab). In a list it indents the item, and in a table it moves to the next cell. **Shift+Tab** removes a tab just before the cursor, outdents a list item, or moves to the previous cell. Tab never moves the focus out of the text.
-- **File → New** and **File → Open** reuse the running application. Open replaces a pristine blank window or opens another window. Each document has its own undo history and unsaved-changes prompt. **Open Recent** lists the four most recent documents. If one of them has been moved, renamed or deleted, 1st Draft says so and takes it off the list.
+- **File → New** and **File → Open** reuse the running application. Open replaces a pristine blank window or opens another window. A document that is already open comes to the front instead, unless another program has changed the file since. The Open dialog starts in the folder of the last document you opened or saved. Each document has its own undo history and unsaved-changes prompt. **Open Recent** lists the four most recent documents. If one of them has been moved, renamed or deleted, 1st Draft says so and takes it off the list.
 - Drag a document from a folder and drop it anywhere on a 1st Draft window to open it, as **File → Open** would. Dropped on a blank, untouched window it opens there. Otherwise it gets a window of its own, and a document that is already open comes to the front. Several files can be dropped together. A dropped picture goes into the text. A file 1st Draft cannot read is named in the status bar and nothing else happens.
 - Portable font files in **Fonts**, and in any folder inside it (such as **Fonts\Noto Sans**), are listed once per session. Restart after adding or removing fonts. TTF, OTF, TTC, WOFF and WOFF2 are supported, including variable fonts. Fonts are grouped the way Word groups them: Regular, Italic, Bold and Bold Italic make one entry, and every other weight or width (such as **Crimson Pro Black**) is an entry of its own.
 - A new window without a saved position opens at the width of one toolbar row, but never narrower than 1,024 pixels or wider than 1,440 pixels, with a 16:9 height (1,024 × 576 to 1,440 × 810), within the monitor’s work area above or beside the taskbar. You can resize it freely afterward. A window that **Restore the previous session** brings back returns to the place and size it had instead.
@@ -272,6 +272,8 @@ The theme preset check uses the supplied **Themes** folder and Poppler’s **pdf
 The print check writes four PDFs to its own output folder and reports its path. Run **python tests/verify-print-layout.py** with that folder to measure the paper, margins, footer positions and page breaks. It uses Poppler’s **pdftotext**. To compare a draft exported to PDF with the same draft sent through a PDF printer at 100% on Letter, pass **--compare-native** followed by both filenames.
 
 **tests/verify-1-1-style-previews.mjs** compares the menus and Styles panel with the manuscript, including changes to a style and both buttons for creating styles.
+
+**tests/verify-1-2-2.mjs** checks saves and recovery copies while a file is locked, documents that are already open or share a name, the snapshot on closing, spacing and tables from Word, header columns in ODT, and how often large documents are copied for recovery.
 
 **tests/verify-1-2-1.mjs** checks toolbar alignment, wrapping, preview, saved preferences and synchronization between windows. It also checks the save indicator through imports, failed and canceled saves, clean copies and edits made while saving.
 

@@ -1,3 +1,14 @@
+# Changes in 1.2.2
+
+- **Saving waits for a busy file.** When a virus scanner, a sync program or a preview holds the file for a moment, 1st Draft tries again for about two seconds before it reports a problem. Recovery copies do the same.
+- **Word documents keep their spacing.** Blank paragraphs, tabs, repeated spaces and underlining come in from a Word file. A table row that Word marks as “not a header” stays an ordinary row.
+- **Each document has its own snapshot folder.** Two documents with the same name, such as Chapter 1 in two novels, no longer share one. The second gets **Backup\Chapter 1 (2)**. Snapshots you already have stay where they are.
+- **A snapshot on closing.** A saved document that changed since its last snapshot gets one more when you close it or exit.
+- **A document opens once.** **File → Open** and **Open Recent** bring an open document’s window forward instead of opening it a second time.
+- **Tables keep a header column** when you save and reopen an ODT, including one saved by an earlier version.
+- **Recovery copies of large documents**, such as those with many pictures, are written less often. After a crash, a document over a megabyte can lose up to ten seconds of typing. Smaller documents are copied as often as before.
+- **Electron 45** replaces Electron 41, which no longer gets security updates. **File → Open** starts in the folder of the last document you opened or saved.
+
 # Changes in 1.2.1
 
 - **Align the toolbar** on the left, in the center or on the right under **File → Settings → Appearance**. Each row follows your choice when the toolbar wraps. Existing toolbars start on the left.
