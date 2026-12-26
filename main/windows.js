@@ -121,6 +121,7 @@ async function closeOne(doc) {
       });
       if (result.response !== 1) return;
     }
+    if (!doc.dirty) await require('./snapshots.js').closing(doc);
     if (doc.keepWindow && documents.size === 1) {
       // Ctrl+W closes the document. The replacement is a fresh document
       // with this window's layout, even if another window was resized last.
@@ -180,6 +181,7 @@ async function requestQuit() {
       });
       if (answer.response !== 1) return;
     }
+    await Promise.all(records.map(({ doc }) => doc.dirty ? null : require('./snapshots.js').closing(doc)));
     flags.quitCommitted = true;
     for (const { doc } of records) finishClose(doc);
     app.quit();

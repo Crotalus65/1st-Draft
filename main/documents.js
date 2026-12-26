@@ -253,14 +253,18 @@ function findFileArg(argv) {
 function isOpen(file) {
   return [...windows.all()].find(doc => [doc.path, doc.pendingImport, doc.importedFrom].some(p => sameFile(file, p)));
 }
+// A document that is already open comes to the front instead of opening twice.
+async function openOnce(file, source) {
+  const open = isOpen(file);
+  if (!open) return openFile(file, source);
+  if (open.win.isMinimized()) open.win.restore();
+  open.win.focus();
+  return { loaded: true };
+}
 function launchDocument(filePath) {
   if (windows.flags.quitting) return;
-  if (!filePath) { windows.createWindow(); return; }
-  const open = isOpen(filePath);
-  if (open) {
-    if (open.win.isMinimized()) open.win.restore();
-    open.win.focus();
-  } else void openFile(filePath);
+  if (filePath) void openOnce(filePath);
+  else windows.createWindow();
 }
 
 // A Writer or Word document opens as a copy, so its original is never
@@ -354,11 +358,7 @@ async function openDropped(doc, files) {
   let opened = 0;
   for (const file of files.slice(0, DROP_LIMIT)) {
     if (typeof file !== 'string' || !path.isAbsolute(file) || !isDocument(file)) continue;
-    const open = isOpen(file);
-    if (open) {
-      if (open.win.isMinimized()) open.win.restore();
-      open.win.focus();
-    } else await openFile(file, doc.win.isDestroyed() ? null : doc);
+    await openOnce(file, doc.win.isDestroyed() ? null : doc);
     opened++;
   }
   return { opened };
@@ -368,7 +368,7 @@ function register(handleDocument) {
   handleDocument('doc:showOpen', async doc => {
     const result = await dialog.showOpenDialog(doc.win, { title: 'Open document', filters: OPEN_FILTERS, properties: ['openFile'] });
     if (result.canceled || !result.filePaths.length || doc.win.isDestroyed()) return { canceled: true };
-    return openFile(result.filePaths[0], doc);
+    return openOnce(result.filePaths[0], doc);
   });
   handleDocument('doc:openDropped', openDropped);
   handleDocument('doc:importResult', (doc, file, error, info = {}) => {
@@ -512,10 +512,7 @@ async function openSnapshot(doc) {
     title: 'Open snapshot', defaultPath: snapshots.folderFor(doc), filters: ODT_FILTER, properties: ['openFile'],
   });
   if (result.canceled || !result.filePaths.length || doc.win.isDestroyed()) return;
-  const file = result.filePaths[0];
-  const open = isOpen(file);
-  if (open) open.win.focus();
-  else await openFile(file, doc);
+  await openOnce(result.filePaths[0], doc);
 }
 
-Object.assign(module.exports, { register, openFile, openSnapshot, launchDocument, findFileArg, isOpen, refreshPrintPreviews });
+Object.assign(module.exports, { register, openFile, openOnce, openSnapshot, launchDocument, findFileArg, isOpen, refreshPrintPreviews });

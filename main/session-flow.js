@@ -94,9 +94,9 @@ function register(handleDocument) {
     if (Array.isArray(draft.fonts)) doc.draftFonts = draft.fonts;
     else draft = { ...draft, fonts: doc.draftFonts || [] };
     try {
-      await store.save(record(doc), draft);
+      const size = await store.save(record(doc), draft);
       doc.sessionWarning = false;
-      return {};
+      return { size };
     } catch (error) { warning(doc, error); return { error: error.message }; }
   });
   handleDocument('session:restored', (doc, error) => {

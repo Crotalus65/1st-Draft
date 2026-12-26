@@ -25,7 +25,7 @@ import { tabKeyExtension } from './tab-key.js';
 import { attachFormatPainter } from './format-painter.js';
 import { exportDOCX } from './docx-export.js';
 import { importODT } from './odt-import.js';
-import { importDOCX } from './docx-import.js';
+import { importDOCX, releaseSpaces } from './docx-import.js';
 import { readDocumentFonts, setDocumentFonts, documentFamilies, fontsForExport } from './document-fonts.js';
 import { attachEndnotes } from './endnotes-ui.js';
 import { attachStylesPanel } from './styles-panel.js';
@@ -679,6 +679,7 @@ function loadContent(body, path, rows, fonts, noteSettings, placeComments) {
       body = parsed.body.innerHTML;
     }
     editor.setHTML(body, { resetHistory: true, emitInput: false });
+    if (placeComments) releaseSpaces(editor, { resetHistory: true, emitInput: false });
   }
   const restored = restoreComments(editor.state.doc,rows);
   if (restored.length || editor.state.doc.attrs.comments?.length) {
@@ -1025,13 +1026,15 @@ bridge.onRestoreDraft?.(async ({snapshot, path, importedFrom}) => {
   }
 });
 
-// Dated snapshots (main/snapshots.js): every few hours the main process asks
-// for the current text. Nothing is sent when the draft is empty or has not
-// changed since it was opened or last copied.
+// Dated snapshots (main/snapshots.js): every few hours, and once more when a
+// saved document closes, the main process asks for the current text. Nothing
+// is sent when the draft is empty or has not changed since it was opened or
+// last copied. A window that is closing waits for the answer, and takes no
+// more typing meanwhile.
 let snapshotOf = null;
 const snapshotKey = () => ({ doc: editor.state.doc, styles: JSON.stringify(getManifest()) });
 function markSnapshotBaseline() { snapshotOf = snapshotKey(); }
-bridge.onSnapshotRequest?.(async () => {
+async function sendSnapshot() {
   const now = snapshotKey();
   if (snapshotOf && snapshotOf.doc === now.doc && snapshotOf.styles === now.styles) return;
   if (!state.path && !state.importedFrom && editor.getText().trim() === '') return;
@@ -1039,6 +1042,13 @@ bridge.onSnapshotRequest?.(async () => {
     const reply = await bridge.writeSnapshot(await odtBytes(true));
     if (reply && !reply.error) snapshotOf = now;
   } catch { /* the next interval tries again */ }
+}
+let snapshotQueue = Promise.resolve();
+bridge.onSnapshotRequest?.(closing => {
+  snapshotQueue = snapshotQueue.then(sendSnapshot);
+  if (!closing) return;
+  document.body.inert = true;
+  void snapshotQueue.then(() => bridge.snapshotDone());
 });
 
 // Debug/testing handle (also used by the automated verification suite).

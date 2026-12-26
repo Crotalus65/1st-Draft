@@ -10,6 +10,23 @@ const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 const TOKEN = /([sep])(\d+)/g;
 const token = (kind, id) => '' + kind + id + '';
+
+// Tabs and repeated spaces are text in Word, and HTML folds them into one.
+// Two private characters carry them through the editor's HTML reader;
+// releaseSpaces turns them back in the document it made. A note's own HTML is
+// kept as it is.
+const SPACE = '\uE002', TAB = '\uE003';
+function holdSpaces(body) {
+  const texts = body.ownerDocument.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const text = texts.currentNode;
+    if (!text.parentElement.closest('[data-type="fd-endnote"]')) text.data = text.data.replaceAll(' ', SPACE).replaceAll('\t', TAB);
+  }
+}
+export function releaseSpaces(editor, options) {
+  const json = JSON.stringify(editor.getJSON());
+  editor.setJSON(JSON.parse(json.replaceAll(SPACE, ' ').replaceAll(TAB, '\\t')), options);
+}
 const xml = (bytes) => (bytes ? new DOMParser().parseFromString(strFromU8(bytes), 'application/xml') : null);
 const wAttr = (el, name) => el?.getAttributeNS(W, name) ?? el?.getAttribute('w:' + name) ?? null;
 const wChild = (el, name) => Array.from(el?.children || []).find((c) => c.namespaceURI === W && c.localName === name);
@@ -111,7 +128,7 @@ async function readStyledBody(files) {
   const relationships = xml(files['word/_rels/document.xml.rels']);
   const theme = wordPart(files, relationships, 'theme', 'word/theme/theme1.xml');
   const { styles, defaultId, props } = readStyles(wordPart(files, relationships, 'styles', 'word/styles.xml'), readThemeFonts(theme));
-  const styleMap = ["p[style-name='Quote'] => blockquote > p:fresh", "p[style-name='Intense Quote'] => blockquote > p:fresh"];
+  const styleMap = ['u => u', "p[style-name='Quote'] => blockquote > p:fresh", "p[style-name='Intense Quote'] => blockquote > p:fresh"];
   for (const s of styles.values()) {
     if (s.type === 'paragraph' && contentsStyle.test(s.name)) styleMap.push(`p[style-name='${s.name}'] => !`);
   }
@@ -120,14 +137,22 @@ async function readStyledBody(files) {
   // A temporary bookmark carries the source style through that conversion.
   const prefix = 'fd-word-' + crypto.randomUUID() + '-', sources = [];
   const transformDocument = mammoth.transforms.paragraph(p => {
+    // Blank paragraphs are the writer's own. One that only holds a page
+    // break is not: the break stays behind, and its paragraph goes with it.
+    const content = p.children.flatMap(c => c.type === 'run' ? c.children : [c]);
+    if (content.length && content.every(c => c.type === 'break' && c.breakType === 'page'))
+      return { ...p, children: [{ type: 'bookmarkStart', name: prefix + 'break' }] };
     const source = styles.get(p.styleId);
     if (source?.type !== 'paragraph' || source.id === defaultId) return p;
     const marker = { type: 'bookmarkStart', name: prefix + sources.length };
     sources.push(source);
     return { ...p, children: [marker, ...p.children] };
   });
-  const result = await mammoth.convertToHtml({ arrayBuffer: zipSync(files).buffer }, { styleMap, transformDocument });
+  const result = await mammoth.convertToHtml({ arrayBuffer: zipSync(files).buffer }, { styleMap, transformDocument, ignoreEmptyParagraphs: false });
   const body = new DOMParser().parseFromString(result.value, 'text/html').body;
+  for (const marker of body.querySelectorAll(`a[id="${prefix}break"]`)) marker.closest('p,h1,h2,h3,h4,h5,h6,li').remove();
+  // A link is underlined already.
+  for (const u of body.querySelectorAll('a[href] u')) u.replaceWith(...u.childNodes);
   const blocks = new Map();
   for (const marker of body.querySelectorAll(`a[id^="${prefix}"]`)) {
     let block = marker.closest('p,h1,h2,h3,h4,h5,h6,li');
@@ -219,6 +244,8 @@ export async function importDOCX(input) {
       /drawingml\/2006\/chart/.test(all) ? '<w:t>[Chart]</w:t>' : /drawingml\/2006\/diagram/.test(all) ? '<w:t>[Diagram]</w:t>' : all)
     .replace(/<w:object\b[\s\S]*?<\/w:object>/g, (all) =>
       /ProgID="(?:Equation|[^"]*Math)/i.test(all) ? '<w:t>[Formula]</w:t>' : '<w:t>[Embedded object]</w:t>');
+  // Mammoth takes any header-row setting as a yes. Drop those that say no.
+  documentXml = documentXml.replace(/<w:tblHeader\b[^>]*\bw:val="(?:0|false|off)"[^>]*>(?:\s*<\/w:tblHeader>)?/g, '');
   files['word/document.xml'] = strToU8(documentXml);
 
   const { body, manifest } = await readStyledBody(files);
@@ -283,5 +310,6 @@ export async function importDOCX(input) {
     return tr.setDocAttribute('comments', [...(tr.doc.attrs.comments || []), ...records]);
   }
 
+  holdSpaces(body);
   return { html: body.innerHTML, styles: normalize(manifest), trackedChanges: changes.size, comments: placeComments };
 }

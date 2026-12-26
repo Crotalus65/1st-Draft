@@ -16,17 +16,35 @@ function fileIdentity(file) {
 }
 function sameFile(a, b) { return !!a && !!b && fileIdentity(a) === fileIdentity(b); }
 
+// A virus scanner, a sync client or a preview pane can hold a file for a
+// moment, and Windows then refuses the rename with one of these errors. Try
+// again for about two seconds before reporting it.
+const BUSY = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const RETRIES = [50, 100, 200, 350, 500, 800];
+async function whenFree(action) {
+  for (const delay of RETRIES) {
+    try { return await action(); }
+    catch (error) { if (!BUSY.has(error.code)) throw error; }
+    await new Promise(resolve => setTimeout(resolve, delay));
+  }
+  return action();
+}
+
 // Write beside the target, then rename over it. Writes to the same file
-// queue behind each other; check() can veto the rename.
+// queue behind each other; check() can veto the rename. The new text is on
+// the disk itself before it takes the old file's place, so a power cut
+// leaves one or the other.
 const writes = new Map();
 async function atomicWrite(file, data, check) {
   const target = destination(file), key = fileIdentity(target);
   const operation = (writes.get(key) || Promise.resolve()).catch(() => {}).then(async () => {
     const temp = path.join(path.dirname(target), '.firstdraft-' + crypto.randomUUID() + '.tmp');
     try {
-      await fs.promises.writeFile(temp, data, { flag: 'wx' });
-      if (check) await check();
-      await fs.promises.rename(temp, target);
+      await fs.promises.writeFile(temp, data, { flag: 'wx', flush: true });
+      await whenFree(async () => {
+        if (check) await check();
+        await fs.promises.rename(temp, target);
+      });
     } finally { await fs.promises.unlink(temp).catch(() => {}); }
   });
   writes.set(key, operation);

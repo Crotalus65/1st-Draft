@@ -400,7 +400,7 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
       rows: rows.map((row) => {
         col = 0;
         const header = row.content?.length && row.content.every((c) => c.type === 'tableHeader');
-        return new TableRow({ tableHeader: !!header, children: (row.content || []).map((cell) => {
+        return new TableRow({ tableHeader: header || undefined, children: (row.content || []).map((cell) => {
           const { colspan = 1, rowspan = 1 } = cell.attrs || {};
           const w = columns.slice(col, col + colspan).reduce((s, v) => s + v, 0);
           col += colspan;

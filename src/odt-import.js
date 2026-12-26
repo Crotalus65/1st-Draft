@@ -2,7 +2,7 @@
 // replacing the open manuscript. Images and fonts only come from the archive.
 import { unzipSync, strFromU8 } from 'fflate';
 import { DOMSerializer } from 'prosemirror-model';
-import { all, attr, child, is, ns, odfStyles, pt } from './odf-styles.js';
+import { all, attr, child, headerCell, is, ns, odfStyles, pt } from './odf-styles.js';
 import { toBase64 } from './base64.js';
 import { cleanProps, builtInProps, characterProps, effectKeys } from './style-catalog.js';
 import { readFidelity, styleDigest } from './odf-fidelity.js';
@@ -503,6 +503,14 @@ export async function importODT(input, schema) {
     previousLists.set(depth, record);
     return [...headers, { type, attrs, content: items }];
   }
+  // ODF has a place for header rows only. Header cells anywhere else in a
+  // table are known by the shading and border that odt.js gives them.
+  function isHeaderCell(cell) {
+    const style = model.definition('table-cell', attr(cell, 'table', 'style-name')),
+      props = child(style, 'style', 'table-cell-properties');
+    return !!props && attr(props, 'fo', 'background-color') === headerCell.background &&
+      attr(props, 'fo', 'border') === headerCell.border;
+  }
   let cellBudget = 100000;
   function table(el, ctx) {
     const widths = [],
@@ -534,7 +542,7 @@ export async function importODT(input, schema) {
             for (let j = 0; j < count; j++, col++) {
               const cw = widths.slice(col, col + colspan);
               cells.push({
-                type: header ? 'tableHeader' : 'tableCell',
+                type: header || isHeaderCell(c) ? 'tableHeader' : 'tableCell',
                 attrs: {
                   colspan,
                   rowspan,

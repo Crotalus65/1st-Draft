@@ -37,7 +37,7 @@ function createSession(directory, writeAtomic) {
       async function putDraft(draft) {
         await fs.mkdir(drafts, {recursive:true});
         const id = randomUUID();
-        await writeAtomic(path.join(drafts, id + '.json'), JSON.stringify(draft));
+        await writeAtomic(path.join(drafts, id + '.json'), draft);
         created.push(id);
         return id;
       }
@@ -73,12 +73,15 @@ function createSession(directory, writeAtomic) {
     get frame() { return frame; },
     place(value) { frame = value || null; },
     readDraft: id => fs.readFile(path.join(drafts,id + '.json'),'utf8').then(JSON.parse),
-    save(record, draft) {
-      return transact(async (next, putDraft) => {
-        const snapshot = draft ? await putDraft(draft) : null;
+    // Returns the size of the draft as written.
+    async save(record, draft) {
+      const data = draft && Buffer.from(JSON.stringify(draft));
+      await transact(async (next, putDraft) => {
+        const snapshot = data ? await putDraft(data) : null;
         if (record.path || record.importedFrom || snapshot) next.set(record.id, {...record,snapshot});
         else next.delete(record.id);
       });
+      return data ? data.length : 0;
     },
     change(update) { return transact(next => update(next)); },
     // Remove snapshots that no index entry points to (left by a crash or a

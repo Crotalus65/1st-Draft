@@ -20,6 +20,9 @@ export const all = (el, k, n) => Array.from(el?.getElementsByTagNameNS(ns[k], n)
 export const child = (el, k, n) => Array.from(el?.children || []).find((c) => is(c, k, n));
 import { pt } from './units.js';
 export { pt };
+// How 1st Draft writes a table's header cells (odt.js), and knows them again
+// (odt-import.js).
+export const headerCell = { border: '0.75pt solid #d1d9e0', background: '#f6f8fa' };
 export function odfStyles(docs, metadata = {}) {
   const definitions = new Map(),
     defaults = new Map(),

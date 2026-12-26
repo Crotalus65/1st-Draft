@@ -18,7 +18,7 @@ function build() {
     ? [
       ...files.map((file, i) => ({
         label: `&${i + 1} ${file.replaceAll('&', '&&')}`, // && = a literal & in the path
-        click: onDocument(doc => documents.openFile(file, doc)),
+        click: onDocument(doc => documents.openOnce(file, doc)),
       })),
       { type: 'separator' },
       { id: 'open-recent-clear', label: '&Clear', click: () => { recents.clear(); build(); } },

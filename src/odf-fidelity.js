@@ -2,7 +2,7 @@
 // Only copy passive XML with known names. A feature outside the editing model
 // puts the document into "save a copy" mode before it can be overwritten.
 import { supportedNumberFormat } from './list-styles.js';
-import { all, attr, child, is, ns } from './odf-styles.js';
+import { all, attr, child, headerCell, is, ns } from './odf-styles.js';
 
 const prefixes = new Map(Object.entries(ns).map(([k,v]) => [v,k]));
 const noteKeys = ['style:num-format','style:num-prefix','style:num-suffix','style:num-letter-sync',
@@ -88,7 +88,7 @@ export function readFidelity({styles,content,meta,body,files,model}) {
     const props = child(model.definition(family,style),'style',family+'-properties');
     if (!props) return;
     if (family === 'table-cell') {
-      const expected = {'fo:border':'0.75pt solid #d1d9e0','fo:padding':'4.5pt','fo:background-color':'#f6f8fa','style:vertical-align':'top'};
+      const expected = {'fo:border':headerCell.border,'fo:padding':'4.5pt','fo:background-color':headerCell.background,'style:vertical-align':'top'};
       if (props.childElementCount || [...props.attributes].some(a => expected[qname(a)] !== a.value && a.value !== 'transparent'))
         issues.add('custom table cell formatting');
     } else if (family === 'table-row' && props.attributes.length) issues.add('custom table row formatting');

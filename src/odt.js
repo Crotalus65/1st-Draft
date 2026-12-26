@@ -4,6 +4,7 @@ import { DOMParser as ModelParser } from 'prosemirror-model';
 import { getManifest, headingScales, mapped, resolved, effectKeys } from './style-catalog.js';
 import { annotatedJSON, commentsOf } from './comments.js';
 import { kindOf, numberNotes } from './note-labels.js';
+import { headerCell } from './odf-styles.js';
 import { allowedNoteKeys, noteContinuation, styleDigest } from './odf-fidelity.js';
 import { version } from '../package.json';
 import { pt } from './units.js';
@@ -591,9 +592,9 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
     ).join('');
     const cellStyle = (header) =>
       otherStyle('table-cell', 'style:table-cell-properties', {
-        'fo:border': '0.75pt solid #d1d9e0',
+        'fo:border': headerCell.border,
         'fo:padding': '4.5pt',
-        'fo:background-color': header ? '#f6f8fa' : undefined,
+        'fo:background-color': header ? headerCell.background : undefined,
         'style:vertical-align': 'top',
       });
     let header = true,
