@@ -21,7 +21,8 @@ function noteOptions(styles, content, model) {
   const result = {};
   for (const doc of [styles, content]) for (const el of all(doc, 'text', 'notes-configuration')) {
     const kind = attr(el,'text','note-class');
-    if (!['footnote','endnote'].includes(kind) || is(el.parentElement,'text','section')) continue;
+    // The settings of one section are not the document's.
+    if (!['footnote','endnote'].includes(kind) || is(el.parentElement,'style','section-properties')) continue;
     const opts = attrsOf(el, noteKeys);
     for (const [key,family] of Object.entries(citeStyles)) {
       const name = attr(el,...key.split(':'));
@@ -76,6 +77,23 @@ function reason(name) {
   if (/^text:/.test(name)) return 'fields or additional text features';
   if (/annotation/.test(name)) return 'advanced comments';
   return 'additional document content';
+}
+
+// A Writer section that collects its endnotes at its end becomes a section
+// break (section-break.js). Returns its first note numbers by kind, where it
+// has any of its own, or null for any other section.
+const sectionLayout = (el, model) => child(model.definition('section', attr(el,'text','style-name')),'style','section-properties');
+export function collectedNotes(el, model) {
+  const kinds = {};
+  for (const config of all(sectionLayout(el, model),'text','notes-configuration'))
+    kinds[attr(config,'text','note-class')] = Number(attr(config,'text','start-value')) || null;
+  return 'endnote' in kinds ? kinds : null;
+}
+// Nothing about such a section is lost here if this is all it does.
+function onlyCollects(el, model, body) {
+  return el.parentElement === body && !!collectedNotes(el, model) && !child(el,'text','section-source') &&
+    attr(el,'text','protected') !== 'true' && (attr(el,'text','display') || 'true') === 'true' &&
+    !(Number(attr(child(sectionLayout(el, model),'style','columns'),'fo','column-count')) > 1);
 }
 
 export function readFidelity({styles,content,meta,body,files,model}) {
@@ -141,7 +159,7 @@ export function readFidelity({styles,content,meta,body,files,model}) {
   const controls = new Set(all(body,'draw','control').map(el => attr(el,'draw','control')));
   for (const el of body.getElementsByTagName('*')) {
     const name = qname(el);
-    if (!ordinary.has(name)) issues.add(reason(name));
+    if (!ordinary.has(name) && !(name === 'text:section' && onlyCollects(el, model, body))) issues.add(reason(name));
     if (['table:table','table:table-row','table:table-cell'].includes(name)) reviewTableStyle(el,el.localName);
     if (is(el,'draw','control') && (!is(el.parentElement,'text','p') || !is(el.parentElement.parentElement,'text','list-item')))
       issues.add('interactive form controls');

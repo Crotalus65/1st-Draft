@@ -2,6 +2,7 @@
 // document and history. The number is a presentation of reading order.
 import { kindOf, kindName, numberNotes } from './note-labels.js';
 import { markTextRuns } from './style-runs.js';
+import { BREAK, breaksOf, hideBreaks, restoreBreaks, titledByHeading } from './section-break.js';
 import { defineExtension } from 'stilo-editor';
 import { DOMParser as ModelParser, DOMSerializer } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
@@ -28,7 +29,11 @@ export function getNotes(state) { return indexKey.getState(state).notes; }
 
 function buildIndex(doc, previous, mapping) {
   const number = numberNotes(doc.attrs.noteSettings);
-  const notes = notesIn(doc).map(entry => ({ ...entry, number: number(entry.node.attrs) }));
+  const restarts = breaksOf(doc).filter(({ node }) => node.attrs.restart);
+  const notes = notesIn(doc).map(entry => {
+    while (restarts.length && restarts[0].pos < entry.pos) { restarts.shift(); number.restart(); }
+    return { ...entry, number: number(entry.node.attrs) };
+  });
   if (previous && previous.notes.length === notes.length && notes.every((entry, i) => {
     const old = previous.notes[i];
     if (entry.node !== old.node || entry.number !== old.number) return false;
@@ -87,6 +92,7 @@ export function makeEntry(doc, attrs, number, editable) {
   return li;
 }
 
+// The list of a section's footnotes or endnotes, or the document's.
 export function makeSection(doc, kind = 'endnote') {
   const title = kindName(kind) + 's';
   const section = doc.createElement('section');
@@ -103,16 +109,30 @@ export function makeSection(doc, kind = 'endnote') {
 
 // Save and rich clipboard output both use normal bidirectional HTML links.
 // The notes section is the only stored copy of each note body in the file.
+// Each section break has the notes before it in front of it. The rest go last.
 function appendLinkedNotes(root, notes, cut = false) {
-  if (!notes.length) return;
   const doc = root.ownerDocument;
-  const sections = new Map();
+  const byKey = new Map(notes.map(entry => [entry.node.attrs.key, entry]));
   const next = numberNotes();
-  const markers = new Map(Array.from(root.querySelectorAll('sup[data-fd-note]'),
-    el => [el.getAttribute('data-fd-note'), el]));
-  for (const entry of notes) {
-    const attrs = entry.node.attrs, el = markers.get(attrs.key);
-    if (!el) continue;
+  let sections = new Map();
+  function place(insert, before) {
+    if (titledByHeading(before, sections.size)) for (const section of sections.values()) {
+      section.classList.add('fd-titled');
+      section.querySelector('h2').remove();
+    }
+    for (const kind of ['footnote', 'endnote']) if (sections.has(kind)) insert(sections.get(kind));
+    sections = new Map();
+  }
+  for (const el of root.querySelectorAll('sup[data-fd-note], ' + BREAK)) {
+    if (el.matches(BREAK)) {
+      place(section => el.before(section), el.previousElementSibling);
+      if (el.dataset.type.split(/\s+/).includes('restart')) next.restart();
+      continue;
+    }
+    const entry = byKey.get(el.getAttribute('data-fd-note'));
+    if (!entry) continue;
+    byKey.delete(entry.node.attrs.key);
+    const attrs = entry.node.attrs;
     const kind = kindOf(attrs), number = entry.number ?? next(attrs);
     let section = sections.get(kind);
     if (!section) {
@@ -123,15 +143,15 @@ function appendLinkedNotes(root, notes, cut = false) {
     el.replaceWith(marker(doc, attrs, number));
     section.lastElementChild.append(makeEntry(doc, attrs, number, false));
   }
-  for (const kind of ['footnote', 'endnote']) if (sections.has(kind)) root.append(sections.get(kind));
+  place(section => root.append(section));
+  hideBreaks(root);
 }
 
 export function exportEndnotes(body, state) {
-  const notes = getNotes(state);
-  if (!notes.length || !body.includes('data-fd-note')) return body;
+  if (!body.includes('data-fd-note') && !breaksOf(state.doc).length) return body;
   const template = document.createElement('template');
   template.innerHTML = body;
-  if (!template.content.querySelector('section[data-fd-endnotes]')) appendLinkedNotes(template.content, notes);
+  if (!template.content.querySelector('section[data-fd-endnotes]')) appendLinkedNotes(template.content, getNotes(state));
   return template.innerHTML;
 }
 
@@ -140,7 +160,7 @@ export function exportEndnotes(body, state) {
 export function prepareNoteHTML(root, paste = false) {
   const entries = new Map();
   const sections = root.querySelectorAll('section[data-fd-endnotes="1"]');
-  if (!sections.length) return root.innerHTML;
+  if (!sections.length) { restoreBreaks(root, !paste); return root.innerHTML; }
   for (const section of sections) {
     for (const li of section.querySelectorAll(':scope > ol > li[id^="fd-en-"]')) {
       const key = li.id.slice(6);
@@ -172,6 +192,7 @@ export function prepareNoteHTML(root, paste = false) {
   for (const section of consumedSections) {
     if (!section.querySelector(':scope > ol > li, :scope > :not(ol,h2)')) section.remove();
   }
+  restoreBreaks(root, !paste);
   return root.innerHTML;
 }
 
@@ -287,7 +308,7 @@ export function createNoteModel() {
     view.setProps({
       clipboardSerializer: clipboard,
       transformPastedHTML(html) {
-        if (!html.includes('data-fd-endnotes')) return originalClean(html, view);
+        if (!/data-fd-(?:endnotes|section-break)/.test(html)) return originalClean(html, view);
         const detached = new DOMParser().parseFromString(html, 'text/html');
         return originalClean(prepareNoteHTML(detached.body, true), view);
       },

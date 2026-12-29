@@ -8,6 +8,8 @@ import { TextSelection } from 'prosemirror-state';
 import { getNotes, makeEntry, makeSection } from './endnote-model.js';
 import { kindOf, kindName } from './note-labels.js';
 import { ensureEndnoteStyle } from './style-catalog.js';
+import { groupByBreak, titledByHeading } from './section-break.js';
+import { reveal } from './folding.js';
 
 export function attachEndnotes(editor, stylesChanged) {
   let pasteSpecial;
@@ -39,7 +41,9 @@ export function attachEndnotes(editor, stylesChanged) {
     for (const { target } of records)
       if (target.classList.contains('stilo-link-popover') && !target.hidden) target.scrollIntoView({ block: 'nearest' });
   }).observe(noteHost, { attributes: true, attributeFilter: ['hidden'], subtree: true });
-  let displayed = [];
+  let displayed = [], hosts = [];
+  // The two lists at a section break, kept with the element that shows it.
+  const atBreaks = new WeakMap();
 
   function lookup(key) { return getNotes(editor.state).find(entry => entry.node.attrs.key === key); }
   function nearCaret() {
@@ -125,21 +129,24 @@ export function attachEndnotes(editor, stylesChanged) {
     position();
     inner.focus('end');
   }
+  // A folded heading can hide the section break that lists a note.
+  function revealList(key) {
+    const { state, view } = editor;
+    const group = groupByBreak(state.doc, getNotes(state)).find(({ notes }) => notes.some(({ node }) => node.attrs.key === key));
+    if (group?.pos != null) reveal(view, group.pos);
+  }
   function jump(key) {
     close(false);
+    revealList(key);
     const entry = document.getElementById('fd-en-' + key);
     if (entry) { entry.focus({ preventScroll: true }); entry.scrollIntoView({ block: 'nearest' }); }
   }
-  function render() {
-    const entries = getNotes(editor.state);
-    if (!openKey && displayed.length === entries.length && displayed.every((entry, i) => entry.node === entries[i].node && entry.number === entries[i].number)) return;
-    displayed = entries;
-    if (entries.some(({node}) => !rows.has(node.attrs.key)) && ensureEndnoteStyle()) stylesChanged();
-    const live = new Set();
+  // Puts a group's notes in its two lists, and counts them by kind.
+  function fill(notes, lists, live) {
     const counts = { endnote: 0, footnote: 0 };
-    for (const { node, number } of entries) {
+    for (const { node, number } of notes) {
       const kind = kindOf(node.attrs), i = counts[kind]++;
-      const list = (kind === 'footnote' ? footnotes : section).lastElementChild;
+      const list = lists[kind].lastElementChild;
       const key = node.attrs.key;
       live.add(key);
       let row = rows.get(key);
@@ -151,13 +158,45 @@ export function attachEndnotes(editor, stylesChanged) {
       }
       if (list.children[i] !== row.element) list.insertBefore(row.element, list.children[i] || null);
     }
+    return counts;
+  }
+  function render() {
+    const { doc } = editor.state;
+    const entries = getNotes(editor.state), groups = groupByBreak(doc, entries);
+    const end = groups.pop();
+    // Where the lists are: a break's element, and whether a heading above it
+    // is the title of its notes.
+    const places = groups.map(({ pos, notes }) => ({ host: editor.view.nodeDOM(pos)?.firstElementChild, count: notes.length,
+      titled: titledByHeading(doc.resolve(pos).nodeBefore, new Set(notes.map(({ node }) => kindOf(node.attrs))).size) }));
+    if (!openKey && displayed.length === entries.length && displayed.every((entry, i) => entry.node === entries[i].node && entry.number === entries[i].number) &&
+        hosts.length === places.length && hosts.every((old, i) => old.host === places[i].host && old.count === places[i].count && old.titled === places[i].titled)) return;
+    displayed = entries;
+    hosts = places;
+    if (entries.some(({node}) => !rows.has(node.attrs.key)) && ensureEndnoteStyle()) stylesChanged();
+    const live = new Set();
+    groups.forEach(({ notes }, at) => {
+      const { host, titled } = places[at];
+      if (!host) return;
+      let lists = atBreaks.get(host);
+      if (!lists) {
+        lists = { footnote: makeSection(document, 'footnote'), endnote: makeSection(document) };
+        atBreaks.set(host, lists);
+        host.append(lists.footnote, lists.endnote);
+      }
+      const counts = fill(notes, lists, live);
+      for (const kind of ['footnote', 'endnote']) {
+        lists[kind].hidden = !counts[kind];
+        lists[kind].classList.toggle('fd-titled', titled);
+      }
+    });
+    const counts = fill(end.notes, { footnote: footnotes, endnote: section }, live);
     for (const [key, row] of rows) if (!live.has(key)) { row.element.remove(); rows.delete(key); }
     if (counts.footnote && !footnotes.isConnected) section.before(footnotes);
     if (!counts.footnote) footnotes.remove();
     footnotes.classList.toggle('stilo-content', !!counts.footnote);
     section.hidden = !counts.endnote;
-    section.classList.toggle('stilo-content', !!entries.length);
-    scroller.classList.toggle('fd-has-notes', !!entries.length);
+    section.classList.toggle('stilo-content', !!end.notes.length);
+    scroller.classList.toggle('fd-has-notes', !!end.notes.length);
     if (openKey) {
       const row = rows.get(openKey);
       if (!row) { close(false); return; }
@@ -192,6 +231,8 @@ export function attachEndnotes(editor, stylesChanged) {
   }
   editor.view.dom.addEventListener('click', follow, true);
   editor.view.dom.addEventListener('keydown', event => {
+    // The lists at a section break have buttons and links of their own.
+    if (event.target.closest('.fd-endnotes')) return;
     if (event.key === 'Enter' && (event.target.closest('sup[data-fd-note]') || editor.state.selection.node?.type.name === 'endnote')) {
       const key = event.target.closest('sup[data-fd-note]')?.dataset.fdNote || editor.state.selection.node.attrs.key;
       event.preventDefault(); event.stopPropagation(); jump(key);
@@ -242,5 +283,5 @@ export function attachEndnotes(editor, stylesChanged) {
   new ResizeObserver(position).observe(panel);
   window.addEventListener('resize', position);
   scroller.addEventListener('scroll', position, { passive: true });
-  return { insert, show, nearCaret, render, close, section, footnotes, get openKey() { return openKey; }, get docked() { return docked; }, get pasteSpecial(){return pasteSpecial;}, get activeEditor() { return inner; } };
+  return { insert, show, nearCaret, render, close, revealList, section, footnotes, get openKey() { return openKey; }, get docked() { return docked; }, get pasteSpecial(){return pasteSpecial;}, get activeEditor() { return inner; } };
 }

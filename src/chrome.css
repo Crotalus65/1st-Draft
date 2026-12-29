@@ -11,7 +11,7 @@
   .stilo-content mark, .fd-endnote-text mark { color: inherit; background-color: #665321; }
   :is(#toolbar, .fd-dialog) :is(.stilo-color-picker__apply, .stilo-link-popover__button--primary, .stilo-image-dialog__button--primary) { color: var(--fd-on-accent); }
   #editor-scroll sup[data-fd-note] a, #editor-scroll .fd-note-actions a { color: #96dcba; }
-  #editor-scroll > .fd-endnotes { border-top-color: #53605a; }
+  #editor-scroll .fd-endnotes { border-top-color: #53605a; }
 }
 @media print {
   :root { color-scheme: only light; background: white; color: black; }
@@ -199,9 +199,25 @@
 }
 
 #editor-scroll.fd-has-notes #editor { min-height: 0; }
-#editor-scroll > .fd-endnotes { margin: 1em .125in .125in; }
+/* As far in from the sides as the text (the editor's own padding is 16px). */
+#editor-scroll > .fd-endnotes { margin: 1em calc(.125in + 16px) .125in; }
 .fd-endnotes[hidden] { display: none; }
-.fd-note-actions button { font: inherit; color: light-dark(#235c43, #a6dbb8); border: 1px solid light-dark(#b9c9bf, #58675f); border-radius: 4px; background: var(--fd-control); padding: 2px 8px; cursor: pointer; }
+/* A section break (section-break.js): the notes of the section, and under
+   them a dashed line. Print and PDF have the notes only. */
+.fd-section-break { margin: 0 0 1.1em; content-visibility: visible; contain-intrinsic-size: none; }
+.fd-section-line { display: flex; align-items: center; gap: .8em; margin-top: .5em; font: 12px/1.5 system-ui, sans-serif; cursor: default; user-select: none; }
+.fd-section-label { flex: 1; display: flex; align-items: center; gap: .8em; opacity: .7; white-space: nowrap; }
+.fd-section-label::before, .fd-section-label::after { content: ''; flex: 1; border-top: 1px dashed currentColor; }
+.fd-section-break.ProseMirror-selectednode { outline: none; }
+.fd-section-break.ProseMirror-selectednode .fd-section-line { outline: 2px solid var(--fd-focus); outline-offset: 3px; border-radius: 2px; }
+.fd-section-break.ProseMirror-selectednode .fd-section-label { opacity: 1; }
+/* The outline shows the selection. The notes keep their own colors. */
+.fd-section-break.ProseMirror-selectednode ::selection { background: transparent; color: currentcolor; }
+@media print {
+  .fd-section-break { margin: 0; }
+  .fd-section-line { display: none; }
+}
+:is(.fd-note-actions button, .fd-section-remove) { font: inherit; color: light-dark(#235c43, #a6dbb8); border: 1px solid light-dark(#b9c9bf, #58675f); border-radius: 4px; background: var(--fd-control); padding: 2px 8px; cursor: pointer; }
 .fd-endnotes li:focus-visible { outline: 2px solid #83aa91; outline-offset: 2px; }
 #fd-note-panel {
   --fd-note-accent: light-dark(#683d95, #d4acf8);

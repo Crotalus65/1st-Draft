@@ -84,7 +84,8 @@ function replaceBody(tr, hits, replacement) {
   }
 }
 
-export function installFind(editor) {
+// `revealNote` opens a folded section that hides the list a note is in.
+export function installFind(editor, { revealNote = () => {} } = {}) {
   keepTextSteady();
   const key = editor.state.plugins.map(p => p.key).find(k => k.startsWith('stiloSearch'));
   const commands = editor.commands;
@@ -149,6 +150,7 @@ export function installFind(editor) {
       // available, regardless of which panels the writer chose to open.
       if (!state.selection.empty)
         view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, state.selection.to)).setMeta('fdFind', true));
+      revealNote(hit.note.node.attrs.key);
       markNote(hit, true);
     } else {
       view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, hit.from, hit.to))

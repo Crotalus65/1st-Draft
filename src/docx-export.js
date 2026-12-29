@@ -3,8 +3,8 @@
 // writes WordprocessingML; this file only decides what goes where.
 import {
   AlignmentType, BorderStyle, CommentRangeEnd, CommentRangeStart, CommentReference, Document,
-  EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, ImageRun, LevelFormat, NumberFormat,
-  Packer, PageOrientation, Paragraph, ShadingType, Tab, Table, TableCell, TableRow, TextRun, WidthType,
+  EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, ImageRun, LevelFormat, NoteNumberRestart, NumberFormat,
+  Packer, PageOrientation, Paragraph, SectionType, ShadingType, Tab, Table, TableCell, TableRow, TextRun, WidthType,
 } from 'docx';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { DOMParser as ModelParser } from 'prosemirror-model';
@@ -437,11 +437,22 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
   }
   function blocks(arr, ctx) { return (arr || []).flatMap((n) => block(n, ctx)); }
 
-  const children = blocks(doc.content, { size: defaultSize, width: textWidth });
-  const props = (kind) => {
-    const fmt = noteFormats[noteSettings[kind]?.['style:num-format']];
-    return fmt && fmt !== NumberFormat.DECIMAL ? { numberFormat: { type: fmt } } : undefined;
-  };
+  // Word numbers endnotes i, ii, iii unless it is told otherwise.
+  const props = (kind, restart) => ({
+    numberFormat: { type: noteFormats[noteSettings[kind]?.['style:num-format']] || NumberFormat.DECIMAL },
+    restart: restart ? NoteNumberRestart.EACH_SECTION : undefined,
+  });
+  // A section break ends a Word section. The one after it goes on in place.
+  const parts = [{ content: [], restart: false }];
+  for (const n of doc.content || []) {
+    if (n.type === 'sectionBreak') parts.push({ content: [], restart: n.attrs?.restart });
+    else parts.at(-1).content.push(n);
+  }
+  const sections = parts.map(({ content, restart }, at) => {
+    const children = blocks(content, { size: defaultSize, width: textWidth });
+    return { children: children.length ? children : [new Paragraph('')], properties: { page, type: at ? SectionType.CONTINUOUS : undefined,
+      footnoteProperties: props('footnote', restart), endnoteProperties: props('endnote', restart) } };
+  });
   const name = stripDocumentExtension(title);
   const document_ = new Document({
     creator: '1st Draft',
@@ -454,11 +465,21 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
       date: Number.isFinite(Date.parse(c.date)) ? new Date(c.date) : new Date(),
       children: String(c.text || '').split(/\r?\n/).map((line) => new Paragraph(line)),
     })) },
-    sections: [{ properties: { page, footnoteProperties: props('footnote'), endnoteProperties: props('endnote') }, children: children.length ? children : [new Paragraph('')] }],
+    sections,
   });
   let bytes = new Uint8Array(await (await Packer.toBlob(document_)).arrayBuffer());
   if (customMarks.length) bytes = applyCustomMarks(bytes, customMarks);
+  if (sections.length > 1) bytes = endnotesBySection(bytes);
   return bytes;
+}
+
+// Word lists endnotes at the end of the document, or at the end of each
+// section. It keeps that choice once, in the settings of the document.
+function endnotesBySection(bytes) {
+  const files = unzipSync(bytes);
+  files['word/settings.xml'] = strToU8(strFromU8(files['word/settings.xml'])
+    .replace(/(?=<w:compat\b|<\/w:settings>)/, '<w:endnotePr><w:pos w:val="sectEnd"/></w:endnotePr>'));
+  return zipSync(files, { level: 6 });
 }
 
 // A note with its own label (such as *) shows that label in place of a number,

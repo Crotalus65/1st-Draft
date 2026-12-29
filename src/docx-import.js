@@ -124,6 +124,33 @@ function readStyles(doc, themeFonts) {
   return { styles, defaultId, props };
 }
 
+// Word can list endnotes at the end of each section. Its settings say so for
+// the whole document, and then the end of a section is a section break here
+// (section-break.js). A paragraph of its own with a private character marks
+// the place while Mammoth reads the text.
+const BREAK = '\uE004';
+function markSections(files, documentXml) {
+  const settings = wordPart(files, xml(files['word/_rels/document.xml.rels']), 'settings', 'word/settings.xml');
+  const notes = kind => wChild(settings?.documentElement, kind + 'Pr');
+  if (wAttr(wChild(notes('endnote'), 'pos'), 'val') !== 'sectEnd') return documentXml;
+  const doc = xml(strToU8(documentXml)), ends = [];
+  for (const el of wChild(doc.documentElement, 'body')?.children || []) {
+    const layout = el.localName === 'sectPr' ? el : wChild(wChild(el, 'pPr'), 'sectPr');
+    if (layout) ends.push({ el, layout });
+  }
+  ends.slice(0, -1).forEach(({ el }, i) => {
+    const restarts = kind => (wAttr(wChild(wChild(ends[i + 1].layout, kind + 'Pr'), 'numRestart'), 'val') ??
+      wAttr(wChild(notes(kind), 'numRestart'), 'val')) === 'eachSect';
+    const [p, r, t] = ['p', 'r', 't'].map(name => doc.createElementNS(W, 'w:' + name));
+    t.textContent = BREAK + (restarts('footnote') || restarts('endnote') ? 'restart' : '');
+    p.append(r); r.append(t);
+    el.after(p);
+    // An empty paragraph that only held the end of the section goes.
+    if (!el.getElementsByTagNameNS(W, 'r').length) el.remove();
+  });
+  return new XMLSerializer().serializeToString(doc);
+}
+
 async function readStyledBody(files) {
   const relationships = xml(files['word/_rels/document.xml.rels']);
   const theme = wordPart(files, relationships, 'theme', 'word/theme/theme1.xml');
@@ -246,7 +273,8 @@ export async function importDOCX(input) {
       /ProgID="(?:Equation|[^"]*Math)/i.test(all) ? '<w:t>[Formula]</w:t>' : '<w:t>[Embedded object]</w:t>');
   // Mammoth takes any header-row setting as a yes. Drop those that say no.
   documentXml = documentXml.replace(/<w:tblHeader\b[^>]*\bw:val="(?:0|false|off)"[^>]*>(?:\s*<\/w:tblHeader>)?/g, '');
-  files['word/document.xml'] = strToU8(documentXml);
+  const markedXml = markSections(files, documentXml);
+  files['word/document.xml'] = strToU8(markedXml);
 
   const { body, manifest } = await readStyledBody(files);
 
@@ -310,6 +338,16 @@ export async function importDOCX(input) {
     return tr.setDocAttribute('comments', [...(tr.doc.attrs.comments || []), ...records]);
   }
 
+  if (markedXml !== documentXml) for (const p of [...body.querySelectorAll('p')]) {
+    if (![BREAK, BREAK + 'restart'].includes(p.textContent)) continue;
+    const before = p.previousElementSibling;
+    if (p.parentElement === body && before && p.nextElementSibling && !before.matches('hr[data-type]')) {
+      const hr = body.ownerDocument.createElement('hr');
+      hr.dataset.type = ('fd-section ' + p.textContent.slice(1)).trim();
+      p.before(hr);
+    }
+    p.remove();
+  }
   holdSpaces(body);
   return { html: body.innerHTML, styles: normalize(manifest), trackedChanges: changes.size, comments: placeComments };
 }

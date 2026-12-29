@@ -115,7 +115,7 @@ try {
     File: 'newDocument open save saveAs revert print',
     Edit: 'find undo redo cut copy paste',
     Text: 'fontFamily fontSize characterStyle bold italic underline strike superscript subscript textColor highlight characters clearFormatting formatPainter',
-    Insert: 'table image horizontalRule footnote endnote comment link',
+    Insert: 'table image horizontalRule footnote endnote sectionBreak comment link',
     Paragraph: 'paragraphStyle align-left align-center align-right align-justify bulletList orderedList taskList outdent indent',
   });
   check('The groups are File, Edit, Text, Insert and Paragraph with the agreed menus and buttons', true);

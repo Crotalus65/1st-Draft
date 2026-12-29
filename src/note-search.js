@@ -3,6 +3,7 @@
 // A block boundary, image or hard break cannot be crossed by a match.
 import { kindOf, kindName } from './note-labels.js';
 import { getNotes } from './endnote-model.js';
+import { groupByBreak } from './section-break.js';
 
 function textRuns(root) {
   const runs = [];
@@ -63,20 +64,23 @@ function noteRuns(node) {
 }
 
 export function noteMatches(state, pattern, scope) {
-  const results = { footnote: [], endnote: [] };
   if (scope === 'text') return [];
-  for (const entry of getNotes(state)) {
-    const kind = kindOf(entry.node.attrs);
-    if (scope !== 'all' && kind !== scope) continue;
-    const note = { ...entry, label: kindName(kind) + ' ' + entry.number };
-    noteRuns(entry.node).forEach((text, run) => {
-      for (const match of text.matchAll(pattern)) {
-        results[kind].push({ note, run, from: match.index, to: match.index + match[0].length });
-      }
-    });
-  }
-  // This is the displayed order below the manuscript.
-  return results.footnote.concat(results.endnote);
+  // The displayed order: footnotes and then endnotes, at each section break
+  // and below the manuscript.
+  return groupByBreak(state.doc, getNotes(state)).flatMap(({ notes }) => {
+    const results = { footnote: [], endnote: [] };
+    for (const entry of notes) {
+      const kind = kindOf(entry.node.attrs);
+      if (scope !== 'all' && kind !== scope) continue;
+      const note = { ...entry, label: kindName(kind) + ' ' + entry.number };
+      noteRuns(entry.node).forEach((text, run) => {
+        for (const match of text.matchAll(pattern)) {
+          results[kind].push({ note, run, from: match.index, to: match.index + match[0].length });
+        }
+      });
+    }
+    return results.footnote.concat(results.endnote);
+  });
 }
 
 // CSS highlights do not enter the saved document, clipboard or undo history.

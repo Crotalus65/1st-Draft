@@ -961,7 +961,7 @@ const menuShape = await app.evaluate(({ Menu }) => {
 // note numbering is on this menu.
 check('Notes immediately follows Styles and Help is last', fmt.labels.join('|') === 'File|Edit|Format|Styles|Notes|Help');
 check('Notes groups the editing and review commands with a separator',
-  menuShape.notes.join('/') === 'Insert Footnote/Insert Endnote/Edit Note at Cursor/Note Numbering…/|/Add Comment/Show Comments', menuShape.notes.join('/'));
+  menuShape.notes.join('/') === 'Insert Footnote/Insert Endnote/Edit Note at Cursor/Note Numbering…/|/Insert Section Break/Remove Section Break/|/Add Comment/Show Comments', menuShape.notes.join('/'));
 check('Notes gives the footnote, endnote and comment shortcuts',
   JSON.stringify(menuShape.noteShortcuts) === JSON.stringify([['Insert Footnote','CmdOrCtrl+Alt+F'],['Insert Endnote','CmdOrCtrl+Alt+N'],['Add Comment','CmdOrCtrl+Shift+M']]));
 check('Edit contains no duplicate note, comment or case menu entries',

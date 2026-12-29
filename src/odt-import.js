@@ -5,8 +5,9 @@ import { DOMSerializer } from 'prosemirror-model';
 import { all, attr, child, headerCell, is, ns, odfStyles, pt } from './odf-styles.js';
 import { toBase64 } from './base64.js';
 import { cleanProps, builtInProps, characterProps, effectKeys } from './style-catalog.js';
-import { readFidelity, styleDigest } from './odf-fidelity.js';
+import { collectedNotes, readFidelity, styleDigest } from './odf-fidelity.js';
 import { newListId } from './list-styles.js';
+import { numberNotes } from './note-labels.js';
 import { textIndex } from './comments.js';
 
 const mime = 'application/vnd.oasis.opendocument.text';
@@ -578,6 +579,10 @@ export async function importODT(input, schema) {
         result.push(...extra);
       } else if (is(el, 'text', 'list')) result.push(...list(el, ctx));
       else if (is(el, 'table', 'table')) result.push(...table(el, ctx));
+      else if (parent === body && is(el, 'text', 'section') && collectedNotes(el, model)) {
+        const first = collectedNotes(el, model);
+        result.push({ sectionStart: first }, ...blocks(el, ctx), { type: 'sectionBreak', attrs: { footnotes: 'footnote' in first } });
+      }
       else if (is(el, 'text', 'section') || is(el, 'text', 'index-body') || is(el, 'text', 'index-title'))
         result.push(...blocks(el, ctx));
       // Writer rebuilds tables of contents and indexes; their stale page
@@ -624,7 +629,25 @@ export async function importODT(input, schema) {
         else result.push(p);
     }
   }
-  const tree = blocks(body),
+  // Section breaks stand between two blocks. A section at the very end of a
+  // document needs none: its notes come last there anyway. When a section's
+  // first number is not the next one, its numbers start again.
+  function sections(content) {
+    const out = [], number = numberNotes(fidelity.noteSettings);
+    let before = null, restarted = false;
+    const count = n => { if (n.type === 'endnote') number(n.attrs); n.content?.forEach(count); };
+    for (const n of content) {
+      if (n.sectionStart) {
+        const own = Object.entries(n.sectionStart).some(([kind, value]) =>
+          value != null && (value !== number.next(kind) || (value === 1 && !restarted)));
+        if (before && own) { before.attrs.restart = restarted = true; number.restart(); }
+      } else if (n.type !== 'sectionBreak') { out.push(n); count(n); }
+      else if (out.length && out.at(-1).type !== 'sectionBreak') out.push(before = n);
+    }
+    if (out.at(-1)?.type === 'sectionBreak') out.pop();
+    return out;
+  }
+  const tree = sections(blocks(body)),
     records = [],
     open = new Map(),
     usedIds = new Set();

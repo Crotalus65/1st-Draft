@@ -672,7 +672,31 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
   function blocks(arr, ctx) {
     return (arr || []).map((n) => block(n, ctx)).join('');
   }
-  const documentBody = blocks(doc.content, { size: defaultSize });
+  // A section break ends a Writer section that collects its endnotes at its
+  // end. It has one column, so the page looks the same. Writer counts notes
+  // through the document. Once a break starts the numbers again, each section
+  // from there on needs the first number of its own, the last one included.
+  let sectionCount = 0;
+  function section(content, footnotes, first) {
+    const collect = kind => tag('text:notes-configuration', { 'text:note-class': kind, 'text:start-value': first?.[kind] });
+    const layout = tag('style:section-properties', { 'style:editable': 'false' },
+      tag('style:columns', { 'fo:column-count': 1, 'fo:column-gap': '0in' }) + (footnotes ? collect('footnote') : '') + collect('endnote'));
+    if (!styleCache.has(layout)) {
+      styleCache.set(layout, 'A' + (auto.length + 1));
+      auto.push(tag('style:style', { 'style:name': styleCache.get(layout), 'style:family': 'section' }, layout));
+    }
+    return tag('text:section', { 'text:style-name': styleCache.get(layout), 'text:name': 'Section ' + ++sectionCount }, content);
+  }
+  let documentBody = '', open = [], first = null;
+  for (const n of doc.content || []) {
+    if (n.type !== 'sectionBreak') { open.push(n); continue; }
+    documentBody += section(blocks(open, { size: defaultSize }), n.attrs?.footnotes, first);
+    open = [];
+    if (n.attrs?.restart) citation.restart();
+    if (n.attrs?.restart || first) first = { footnote: citation.next('footnote'), endnote: citation.next('endnote') };
+  }
+  const ending = blocks(open, { size: defaultSize });
+  documentBody += first ? section(ending, false, first) : ending;
   const common = [];
   for (const [id, s] of Object.entries(m.styles)) {
     const family = s.kind === 'character' ? 'text' : 'paragraph';
@@ -732,6 +756,8 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
       'text:note-class': kind,
       'style:num-format': '1',
       'text:start-value': '0',
+      // Without this, LibreOffice starts footnotes again on every page.
+      'text:start-numbering-at': kind === 'footnote' ? 'document' : undefined,
       'text:default-style-name': idFor(noteStyle),
       'text:citation-style-name': 'FDNoteAnchor',
     };

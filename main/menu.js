@@ -128,6 +128,10 @@ function build() {
         // A choice for this document, so it is here and not in Settings.
         { id: 'notes-numbering', label: 'Note Numbering…', click: command('notes:numbering') },
         { type: 'separator' },
+        // The notes before a section break are listed at the break (1.3.0).
+        { id: 'notes-insert-section', label: 'Insert Section Break', click: command('section:insert') },
+        { id: 'notes-remove-section', label: 'Remove Section Break', click: command('section:remove') },
+        { type: 'separator' },
         { id: 'edit-add-comment', label: 'Add Comment', accelerator: 'CmdOrCtrl+Shift+M', click: command('comment:add') },
         { id: 'edit-comments', label: 'Show Comments', click: command('comment:panel') },
       ],

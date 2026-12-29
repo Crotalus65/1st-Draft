@@ -90,10 +90,10 @@
   .fd-actions { background: var(--fd-c-dialog-footer); border-color: var(--fd-c-dialog-border); }
   .fd-field, .fd-style-group legend { color: var(--fd-c-dialog-ink); border-color: var(--fd-c-menu-separator); }
   .fd-prompt p, .fd-app-name, .fd-style-empty, .fd-style-hint, #fd-styles-io-status, .fd-note-actions button { color: var(--fd-c-dialog-muted); }
-  .fd-dialog button, .fd-note-actions button, #fd-comments button, #fd-comment-bubble button {
+  .fd-dialog button, .fd-note-actions button, .fd-section-remove, #fd-comments button, #fd-comment-bubble button {
     background-color: var(--fd-c-button); color: var(--fd-c-button-ink); border-color: var(--fd-c-button-border);
   }
-  .fd-dialog button:hover:enabled, .fd-note-actions button:hover, #fd-comments button:hover, #fd-comment-bubble button:hover { background-color: var(--fd-c-hover); }
+  .fd-dialog button:hover:enabled, .fd-note-actions button:hover, .fd-section-remove:hover, #fd-comments button:hover, #fd-comment-bubble button:hover { background-color: var(--fd-c-hover); }
   .fd-dialog button:active:enabled, .stilo-toolbar__button:active, .stilo-dropdown__option:active { background-color: var(--fd-c-pressed); }
   .fd-actions .fd-primary, .stilo-color-picker__apply, .stilo-link-popover__button--primary, .stilo-image-dialog__button--primary {
     background: var(--fd-c-accent); border-color: var(--fd-c-accent); color: var(--fd-c-accent-ink);
@@ -169,8 +169,8 @@
   .fd-panel-view .stilo-link-popover__button--primary { color: var(--fd-c-accent-ink); }
   #editor-scroll sup[data-fd-note] a { color: var(--fd-c-end-ref); text-decoration-color: currentColor; }
   #editor-scroll sup[data-fd-kind="footnote"] a { color: var(--fd-c-foot-ref); }
-  #editor-scroll > .fd-endnotes { border-color: var(--fd-c-end-line); }
-  #editor-scroll > [data-kind="footnote"] { border-color: var(--fd-c-foot-line); }
+  #editor-scroll .fd-endnotes { border-color: var(--fd-c-end-line); }
+  #editor-scroll .fd-endnotes[data-kind="footnote"] { border-color: var(--fd-c-foot-line); }
   #editor-scroll .fd-endnotes li[data-citation]::marker { color: var(--fd-c-end-number); }
   #editor-scroll [data-kind="footnote"] li[data-citation]::marker { color: var(--fd-c-foot-number); }
   #editor-scroll .fd-note-actions a { color: var(--fd-c-end-back); text-decoration-color: currentColor; }

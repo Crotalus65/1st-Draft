@@ -13,6 +13,7 @@ import { preferencesUI } from './preferences.js';
 import { watchDraftColors } from './screen-colors.js';
 import endnoteCss from './endnote-print.txt';
 import { createNoteModel, prepareNoteHTML } from './endnote-model.js';
+import { createSectionBreaks } from './section-break.js';
 import { createComments, restoreComments } from './comments.js';
 import { attachComments } from './comments-ui.js';
 import { importMarkdown } from './markdown.js';
@@ -129,13 +130,14 @@ async function refreshFonts() {
 }
 
 const noteModel = createNoteModel();
+const sectionBreaks = createSectionBreaks();
 const commentModel = createComments();
 const editor = new Editor({
   element: document.querySelector('#editor'),
   // §4.13/§4.14: 1st Draft's own extensions ride stilo's documented hooks
   // (inputRules, plugins) — smart typography and the spellcheck support
   // plugins (Ignore decorations + quiet recheck filler).
-  extensions: [styledExtensions(true), noteModel.extension, commentModel.extension, foldingExtension(), tabKeyExtension(), reviewRemoval, SmartTypographyExtension(), SpellcheckExtension()],
+  extensions: [styledExtensions(true), noteModel.extension, sectionBreaks.extensions, commentModel.extension, foldingExtension(), tabKeyExtension(), reviewRemoval, SmartTypographyExtension(), SpellcheckExtension()],
   content: '',
 });
 
@@ -145,6 +147,7 @@ const pasteSpecial = connectClipboard(editor, stylesChanged);
 commentModel.connect(editor);
 const comments = attachComments(editor);
 const endnotes = attachEndnotes(editor, stylesChanged);
+const sections = sectionBreaks.connect(editor, message => flashStatus(message));
 // The side panel (side-panel.js) and its views.
 const navigation = attachNavigation(editor, { onParagraphs: on => { sidePanel.paragraphs = on; } });
 // The Control Panel (control-panel.js). Its buttons are built from the
@@ -218,7 +221,7 @@ editor.view.dom.setAttribute('spellcheck', 'true');
 // document, shortly after the paste lands.
 editor.view.dom.addEventListener('paste', () => recheckSpellingSoon(editor.view.dom, 400));
 
-const { key: stiloSearchKey, mount: mountFind } = installFind(editor);
+const { key: stiloSearchKey, mount: mountFind } = installFind(editor, { revealNote: endnotes.revealList });
 
 // The font menu names the font in use at the cursor (3.7.2), like TextMaker:
 // a font applied to the text, or else the one its style gives it.
@@ -415,6 +418,7 @@ function commandItem(id, where) {
       isEnabled: () => editor.isEditable && (editor.isActive('link') || editor.commands.setLink.can({ href: 'https://example.com' })) });
     case 'image': return onToolbar ? fluentItem('image') : button(() => mainToolbarButton('image'), { isEnabled: ed => ed.isEditable });
     case 'footnote': case 'endnote': return fluentItem(noteItem(id));
+    case 'sectionBreak': return button(() => runAction('section:insert'), { isEnabled: ed => ed.isEditable });
     case 'comment': return fluentItem(commentItem());
     case 'formatPainter': return fluentItem(painterItem());
     case 'newDocument': return button(() => bridge.panelCommand('new'), { shortcut: 'Mod-n' });
@@ -504,11 +508,14 @@ function openStylesManager(kind = 'paragraph', create, select) {
 
 // ------------------------------------------- right-click paragraph commands --
 // The four commands act on the manuscript, not on a note or comment field.
-let contextInManuscript = false, contextPos = null, listTarget = null;
+let contextInManuscript = false, contextPos = null, listTarget = null, breakTarget = null;
 document.addEventListener('contextmenu', event => {
   contextInManuscript = editor.view.dom.contains(event.target);
   listTarget = contextList(editor, event);
-  bridge.setContextList?.(listTarget ? { kind: listTarget.kind, value: listTarget.value } : null);
+  // The line of a section break has a menu of its own.
+  breakTarget = sections.under(event);
+  bridge.setContextList?.(listTarget ? { kind: listTarget.kind, value: listTarget.value }
+    : breakTarget ? { kind: 'sectionBreak', restart: breakTarget.node.attrs.restart } : null);
   // Right-click → Clone Formatting picks up the formatting where you clicked
   // (or at the start of the selection, when you clicked inside it).
   const { selection } = editor.state;
@@ -815,6 +822,10 @@ async function runAction(action) {
       if (key) endnotes.show(key); else flashStatus('Place the cursor beside a note reference.');
       break;
     }
+    case 'section:insert': endnotes.close(false); comments.close(); sections.insert(); break;
+    case 'section:remove': endnotes.close(false); comments.close(); sections.remove(); break;
+    case 'section:remove-here': if (breakTarget) sections.remove(breakTarget.pos); break;
+    case 'section:restart': if (breakTarget) sections.restart(breakTarget.pos); break;
     case 'open': await openDocument(); break;
     case 'save': await save(false); break;
     case 'saveAs': await save(true); break;

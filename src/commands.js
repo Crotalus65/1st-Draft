@@ -52,6 +52,7 @@ export const COMMAND_GROUPS = [
     ['horizontalRule', 'Horizontal line', 'button', 'subtract'],
     ['footnote', 'Insert Footnote', 'button', 'text_footnote'],
     ['endnote', 'Insert Endnote', 'button', 'document_endnote'],
+    ['sectionBreak', 'Insert Section Break', 'button', 'document_page_break'],
     ['comment', 'Add Comment', 'button', 'comment_add'],
     ['link', 'Link', 'button', 'link'],
   ] },

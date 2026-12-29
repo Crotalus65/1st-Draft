@@ -25,11 +25,15 @@ export function numeral(n, format, repeat) {
 }
 export function numberNotes(settings = {}) {
   const counters = {};
-  return (attrs) => {
+  // The number that the next note of a kind will take.
+  const next = kind => (counters[kind] ?? (Number(settings?.[kind]?.['text:start-value']) || 0)) + 1;
+  const number = (attrs) => {
     if (attrs.label != null && attrs.label !== '') return String(attrs.label);
     const kind = kindOf(attrs), opts = settings?.[kind] || {};
-    const n = (counters[kind] ?? (Number(opts['text:start-value']) || 0)) + 1;
-    counters[kind] = n;
+    const n = counters[kind] = next(kind);
     return (opts['style:num-prefix'] || '') + numeral(n, opts['style:num-format'], opts['style:num-letter-sync'] === 'true') + (opts['style:num-suffix'] || '');
   };
+  // A section break can start the numbers again at 1 (section-break.js).
+  const restart = () => { counters.footnote = counters.endnote = 0; };
+  return Object.assign(number, { next, restart });
 }

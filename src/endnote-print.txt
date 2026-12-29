@@ -16,3 +16,6 @@ sup[data-fd-note] a, .fd-note-actions a { color: #236348; text-decoration: under
 }
 
 .fd-endnotes li[data-citation]::marker { content: attr(data-citation) "  "; }
+/* At a section break, a heading typed above the list is its title. */
+.fd-endnotes.fd-titled { margin-top: 0; border-top: 0; padding-top: 0; }
+.fd-endnotes.fd-titled > h2 { display: none; }

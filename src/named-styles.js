@@ -230,7 +230,9 @@ export function styledExtensions(manuscript = false) {
       const original = e.spec.nodes;
       return { ...e, spec: { ...e.spec, nodes(options) {
         const nodes = original(options);
-        return { ...nodes, doc: { ...nodes.doc, attrs: { ...nodes.doc.attrs, comments: { default: [] }, noteSettings: { default: null } } } };
+        // A section break (section-break.js) stands between two blocks.
+        return { ...nodes, doc: { ...nodes.doc, content: 'block+ (sectionBreak block+)*',
+          attrs: { ...nodes.doc.attrs, comments: { default: [] }, noteSettings: { default: null } } } };
       } } };
     }
     return ['paragraph', 'heading', 'codeBlock'].includes(e.name) ? extendBlock(e) : effectExtension(e, !manuscript);

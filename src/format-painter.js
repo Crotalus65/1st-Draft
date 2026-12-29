@@ -154,7 +154,8 @@ export function attachFormatPainter(editor, { onChange = () => {}, status = () =
   // The brush paints when the mouse button is released over the text.
   let pressed = false;
   view.dom.addEventListener('mousedown', event => {
-    if (source && event.button === 0) pressed = true;
+    // Not on a section break, which has buttons of its own.
+    if (source && event.button === 0 && !event.target.closest('.fd-section-break')) pressed = true;
   }, true);
   document.addEventListener('mouseup', () => {
     if (!pressed) return;
