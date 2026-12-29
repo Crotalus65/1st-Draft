@@ -1,4 +1,16 @@
-# Changes in 1.2.2
+# Changes in 1.3.0
+
+- **Section breaks.** **Notes → Insert Section Break** lists the notes before it right there instead of at the end of the document. An article can have its notes before its references, and a book its notes after each chapter. HTML and PDF come out in that order, with nothing to move by hand.
+- **Easy to take out.** Click **Remove** on the break’s dashed line, right-click the line, press Backspace or Delete twice beside it, or choose **Notes → Remove Section Break**. The line is only on screen. It never prints.
+- **Your own title for the notes.** A heading typed just above a break, such as **Notes**, takes the place of the automatic title.
+- **Numbers can restart.** Note numbers go on from one section to the next. Right-click a break to start them again at 1 after it.
+- **Writer and Word get real sections**, with the endnotes at the end of each one. Documents from either program that are set up that way open with section breaks in place.
+- **Endnotes in Word files are numbered 1, 2, 3.** They came out as i, ii, iii, which is Word’s own default.
+- **Footnotes count straight through in Writer.** LibreOffice started them again at 1 on every page of a document made in 1st Draft. Save the document once in this version to correct it.
+- **Endnotes from Writer keep their numerals.** A document that collects its endnotes at the end of a section opened with i, ii turned into 1, 2.
+- **The notes at the end of a document line up with the text.** They started a little to the left of it.
+
+Version 1.2.2 was not released on its own. These changes were prepared for it:
 
 - **Saving waits for a busy file.** When a virus scanner, a sync program or a preview holds the file for a moment, 1st Draft tries again for about two seconds before it reports a problem. Recovery copies do the same.
 - **Word documents keep their spacing.** Blank paragraphs, tabs, repeated spaces and underlining come in from a Word file. A table row that Word marks as “not a header” stays an ordinary row.
