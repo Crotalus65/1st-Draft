@@ -1,3 +1,9 @@
+# Changes in 1.3.1
+
+- **Restart notes in each section, or keep them running.** **Notes → Note Numbering…** has a checkbox for footnotes and one for endnotes, so one kind can restart while the other keeps running. Each covers every section break in the document and any you add later. As with the other choices in that window, a change also becomes the setting for new documents.
+- **One break can differ.** Right-click its dashed line to restart only the footnotes or only the endnotes after it. These two commands replace the one that restarted both. The line says which numbers restart.
+- **Footnotes restart in Writer too.** Version 1.3.0 left Writer counting them through the whole document. They stay at the foot of the page, except on the last page of a section, where they come right after its text.
+
 # Changes in 1.3.0
 
 - **Section breaks.** **Notes → Insert Section Break** lists the notes before it right there instead of at the end of the document. An article can have its notes before its references, and a book its notes after each chapter. HTML and PDF come out in that order, with nothing to move by hand.
@@ -6,7 +12,7 @@
 - **Numbers can restart.** Note numbers go on from one section to the next. Right-click a break to start them again at 1 after it.
 - **Writer and Word get real sections**, with the endnotes at the end of each one. Documents from either program that are set up that way open with section breaks in place.
 - **Endnotes in Word files are numbered 1, 2, 3.** They came out as i, ii, iii, which is Word’s own default.
-- **Footnotes count straight through in Writer.** LibreOffice started them again at 1 on every page of a document made in 1st Draft. Save the document once in this version to correct it.
+- **Footnotes count straight through in Writer.** LibreOffice started them again at 1 on every page of a document made in 1st Draft. An older document is corrected the next time you change and save it.
 - **Endnotes from Writer keep their numerals.** A document that collects its endnotes at the end of a section opened with i, ii turned into 1, 2.
 - **The notes at the end of a document line up with the text.** They started a little to the left of it.
 

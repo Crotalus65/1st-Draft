@@ -1,4 +1,4 @@
-# 1st Draft 1.3.0
+# 1st Draft 1.3.1
 
 1st Draft is a portable Windows x64 word processor for first drafts. Each manuscript opens in its own continuous editing window. OpenDocument Text (.odt) is the native file format.
 
@@ -216,7 +216,7 @@ The right panel starts on **Control Panel**. The left starts closed and opens on
 
 Choose **Notes → Insert Footnote** or press **Ctrl+Alt+F** to add a footnote. Use **Notes → Insert Endnote** or **Ctrl+Alt+N** to add an endnote. Both buttons are also available in the Control Panel’s **Insert** section and can be added to a custom toolbar. Footnotes have a red heading and **Done** button. Endnotes use purple. Both support multiple paragraphs, emphasis and links. **Done** or **Escape** returns to the text. A superscript points to the corresponding entry in the **Footnotes** or **Endnotes** list. Use **Edit**, right-click the reference, or choose **Notes → Edit Note at Cursor** to revise it. **Back to text** returns to the citation. The side panel's **Footnotes** and **Endnotes** views list every note; click one to edit it in the panel. One note is edited at a time.
 
-The two note types count independently. In **Notes → Note Numbering…**, choose numbers, lowercase letters, or lowercase Roman numerals (**i, ii, iii, iv**) for each. The choice belongs to the document in the window, which is why it is on the Notes menu and not in Settings. A change also becomes the default for new drafts. A custom Writer label such as an asterisk retains its symbol. A copied passage gets independent notes and follows the receiving document’s numbering. A cut and paste moves the notes. When Writer is set to restart numbering on each page or chapter, 1st Draft uses a continuous sequence while drafting. Saving carries the restart setting back to Writer.
+The two note types count independently. In **Notes → Note Numbering…**, choose numbers, lowercase letters, or lowercase Roman numerals (**i, ii, iii, iv**) for each. In a document with section breaks, the same window says whether each kind starts again in every section or keeps running (see **Section breaks**). These choices belong to the document in the window, which is why they are on the Notes menu and not in Settings. A change also becomes the default for new drafts. A custom Writer label such as an asterisk retains its symbol. A copied passage gets independent notes and follows the receiving document’s numbering. A cut and paste moves the notes. When Writer is set to restart numbering on each page or chapter, 1st Draft uses a continuous sequence while drafting. Saving carries the restart setting back to Writer.
 
 The first note in a new draft creates **Endnote Text**, the existing paragraph style shared by the note editor and lists. It starts with the current Body Text settings. Subsequent changes to the two styles are independent. Imported note paragraphs can also carry their own named styles. Older code-block notes remain ordinary text.
 
@@ -237,13 +237,15 @@ The notes then move to the next section break, or to the end of the document. Un
 
 Each list has the title **Footnotes** or **Endnotes**. To use a title of your own, type it as a heading just above the break, for example **Notes**. It replaces the automatic title as long as the section has only one of the two kinds of note.
 
-Note numbers go on from one section to the next. To start them again at 1, right-click the dashed line and choose **Restart Note Numbers After This Break**.
+Footnote and endnote numbers keep running from one section to the next. To start them again at 1 in every section, choose **Notes → Note Numbering…** and check **Restart footnotes**, **Restart endnotes** or both under **At each section break**. One kind can restart while the other keeps running. The choice covers every section break in the document and any you add later.
+
+A single break can differ from the rest. Right-click its dashed line and choose **Restart Footnotes After This Break** or **Restart Endnotes After This Break**. The dashed line says which numbers restart there.
 
 What other programs get:
 
 - **HTML and PDF** have both kinds of note at the break.
-- **Writer** gets a real section that collects its endnotes at its end. Footnotes stay at the foot of the page, and Writer counts them through the whole document even where the numbers restart. A Writer document that already collects endnotes by section opens with section breaks in the same places.
-- **Word** gets a continuous section break, with endnotes set to **End of section** for the document. Footnotes stay at the foot of the page. A Word document with that setting opens with section breaks too.
+- **Writer** gets a real section that collects its endnotes at its end. Footnotes stay at the foot of the page. Where they restart, those on the last page of a section come right after its text instead, because that is how Writer restarts them. A Writer document that already collects endnotes by section opens with section breaks in the same places.
+- **Word** gets a continuous section break, with endnotes set to **End of section** for the document. Footnotes stay at the foot of the page, and Word restarts them there if you chose that. A Word document with that setting opens with section breaks too.
 
 ## Other editor features
 
@@ -300,7 +302,7 @@ The print check writes four PDFs to its own output folder and reports its path. 
 
 **tests/verify-1-1-style-previews.mjs** compares the menus and Styles panel with the manuscript, including changes to a style and both buttons for creating styles.
 
-**tests/verify-1-3-section-breaks.mjs** checks section breaks: adding and removing them, the keys beside them, their notes and numbers, and what the clipboard, HTML, PDF, ODT and Word files hold. It opens **tests/writer-sections.odt**, a document from Writer with two sections that collect their notes. It reads the words of the PDF with **pdftotext** where that is installed.
+**tests/verify-1-3-section-breaks.mjs** checks section breaks: adding and removing them, the keys beside them, their notes, numbers that restart or keep running, and what the clipboard, HTML, PDF, ODT and Word files hold. It opens **tests/writer-sections.odt**, a document from Writer with two sections that collect their notes. It reads the words of the PDF with **pdftotext** where that is installed.
 
 **tests/verify-1-2-2.mjs** checks saves and recovery copies while a file is locked, documents that are already open or share a name, the snapshot on closing, spacing and tables from Word, header columns in ODT, and how often large documents are copied for recovery.
 
