@@ -4,6 +4,7 @@ import { DOMParser as ModelParser } from 'prosemirror-model';
 import { getManifest, headingScales, mapped, resolved, effectKeys } from './style-catalog.js';
 import { annotatedJSON, commentsOf } from './comments.js';
 import { kindOf, numberNotes } from './note-labels.js';
+import { AT_BREAKS, restartNumbers, restarts } from './section-break.js';
 import { headerCell } from './odf-styles.js';
 import { allowedNoteKeys, noteContinuation, styleDigest } from './odf-fidelity.js';
 import { version } from '../package.json';
@@ -674,11 +675,17 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
   }
   // A section break ends a Writer section that collects its endnotes at its
   // end. It has one column, so the page looks the same. Writer counts notes
-  // through the document. Once a break starts the numbers again, each section
-  // from there on needs the first number of its own, the last one included.
+  // through the document. Once a break starts a kind of note again, each
+  // section from there on needs the first number of its own, the last one
+  // included. Writer can do that only for notes it keeps in the section. Its
+  // footnotes then stay at the foot of the page, but on the section's last
+  // page they follow the text. For one look throughout, every section does so.
+  const breaks = (doc.content || []).filter((n) => n.type === 'sectionBreak');
+  const atBreaks = ['footnote', 'endnote'].filter((kind) => noteSettings[kind]?.[AT_BREAKS] === 'restart');
+  const footnotesInside = breaks.some((n) => restarts(n, 'footnote'));
   let sectionCount = 0;
   function section(content, footnotes, first) {
-    const collect = kind => tag('text:notes-configuration', { 'text:note-class': kind, 'text:start-value': first?.[kind] });
+    const collect = kind => tag('text:notes-configuration', { 'text:note-class': kind, 'text:start-value': first[kind] });
     const layout = tag('style:section-properties', { 'style:editable': 'false' },
       tag('style:columns', { 'fo:column-count': 1, 'fo:column-gap': '0in' }) + (footnotes ? collect('footnote') : '') + collect('endnote'));
     if (!styleCache.has(layout)) {
@@ -687,16 +694,17 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
     }
     return tag('text:section', { 'text:style-name': styleCache.get(layout), 'text:name': 'Section ' + ++sectionCount }, content);
   }
-  let documentBody = '', open = [], first = null;
+  let documentBody = '', open = [];
+  const first = {};
   for (const n of doc.content || []) {
     if (n.type !== 'sectionBreak') { open.push(n); continue; }
-    documentBody += section(blocks(open, { size: defaultSize }), n.attrs?.footnotes, first);
+    documentBody += section(blocks(open, { size: defaultSize }), footnotesInside || n.attrs?.footnotes, first);
     open = [];
-    if (n.attrs?.restart) citation.restart();
-    if (n.attrs?.restart || first) first = { footnote: citation.next('footnote'), endnote: citation.next('endnote') };
+    restartNumbers(citation, n);
+    for (const kind of ['footnote', 'endnote']) if (restarts(n, kind) || kind in first) first[kind] = citation.next(kind);
   }
   const ending = blocks(open, { size: defaultSize });
-  documentBody += first ? section(ending, false, first) : ending;
+  documentBody += Object.keys(first).length ? section(ending, footnotesInside, first) : ending;
   const common = [];
   for (const [id, s] of Object.entries(m.styles)) {
     const family = s.kind === 'character' ? 'text' : 'paragraph';
@@ -867,6 +875,10 @@ export async function exportODT(ed, title, exportFonts, sourcePath, {fidelity = 
         tag('meta:user-defined',{'meta:name':'1st Draft styles'},esc(JSON.stringify({
           manifest:m,digest:await styleDigest(strToU8(styles)),
           reverseRuns: Object.keys(reverseRuns).length ? reverseRuns : undefined,
+          // What Writer's sections cannot say exactly, and the choice made
+          // for section breaks before there is one.
+          breaks: breaks.length ? breaks.map((n) => n.attrs || {}) : undefined,
+          atBreaks: atBreaks.length ? atBreaks : undefined,
           roles:Object.fromEntries(Object.entries(m.styles).map(([id,s])=>[id,s.role])),defaults:m.defaults
         }))) +
         (review.length ? tag('meta:user-defined',{'meta:name':'1st Draft review'},

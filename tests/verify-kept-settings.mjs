@@ -199,8 +199,8 @@ try {
   await numbering.waitFor();
   check('Notes → Note Numbering… opens a dialog of its own',
     await numbering.locator('h2').textContent() === 'Note Numbering' && (await numbering.locator('footer button').allTextContents()).join('|') === 'Cancel|OK');
-  check('It has the two choices, for this document', (await numbering.locator('label').allTextContents()).map(label => label.trim().split(' ')[0]).join() === 'Footnotes,Endnotes'
-    && await numbering.locator('legend').textContent() === 'In this document');
+  check('It has the two choices, for this document, and what happens at a section break', (await numbering.locator('label').allTextContents()).map(label => label.trim().split(/ (?=1)/)[0]).join() === 'Footnotes,Endnotes,Restart footnotes,Restart endnotes'
+    && (await numbering.locator('legend').allTextContents()).join() === 'In this document,At each section break');
   check('It shows the document’s numbering', await numbering.locator('[name=footnoteFormat]').inputValue() === '1'
     && await numbering.locator('[name=endnoteFormat]').inputValue() === '1');
   await numbering.locator('[name=footnoteFormat]').selectOption('a');

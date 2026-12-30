@@ -33,7 +33,7 @@ export function numberNotes(settings = {}) {
     const n = counters[kind] = next(kind);
     return (opts['style:num-prefix'] || '') + numeral(n, opts['style:num-format'], opts['style:num-letter-sync'] === 'true') + (opts['style:num-suffix'] || '');
   };
-  // A section break can start the numbers again at 1 (section-break.js).
-  const restart = () => { counters.footnote = counters.endnote = 0; };
+  // A section break can start a kind of note again at 1 (section-break.js).
+  const restart = kind => { counters[kind] = 0; };
   return Object.assign(number, { next, restart });
 }

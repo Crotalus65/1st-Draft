@@ -8,15 +8,19 @@
 // Cut / Copy / Paste. Select All is Ctrl+A only (3.3.0). The Bold/Italic
 // accelerators are hints only (registerAccelerator: false) so stilo's own
 // keymap stays the single handler — no double-toggle.
-// The line of a section break has only its own two commands (1.3.0).
+// The line of a section break has only its own commands (1.3.0).
 
 const listChoices = require('../shared/list-choices.js');
 
 function buildContextMenuTemplate(params, actions) {
   const template = [];
   if (params.list?.kind === 'sectionBreak') {
+    const restart = (kind, name) => ({ label: `Restart ${name} After This Break`, type: 'checkbox', checked: params.list[kind],
+      click: () => actions.command({ action: 'section:restart', kind }) });
     return [
-      { label: 'Restart Note Numbers After This Break', type: 'checkbox', checked: params.list.restart, click: () => actions.command('section:restart') },
+      restart('footnote', 'Footnotes'),
+      restart('endnote', 'Endnotes'),
+      { type: 'separator' },
       { label: 'Remove Section Break', click: () => actions.command('section:remove-here') },
     ];
   }

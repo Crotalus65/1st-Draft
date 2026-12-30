@@ -125,7 +125,7 @@ async function quit(page) {
 try {
   let page = await launch();
   const initial = await page.evaluate(() => window.firstDraft.getPreferences());
-  assert.deepEqual(initial.settings,{fontSource:'portable',startup:'restore',startupStyles:null,footnoteFormat:'1',endnoteFormat:'1',snapshots:true,snapshotHours:1,snapshotDays:30,importNotice:true,panelText:'small',panelFont:'sans',removePrintPageNumbers:false,smartTypography:true,ignoredWords:[]});
+  assert.deepEqual(initial.settings,{fontSource:'portable',startup:'restore',startupStyles:null,footnoteFormat:'1',endnoteFormat:'1',footnoteRestart:false,endnoteRestart:false,snapshots:true,snapshotHours:1,snapshotDays:30,importNotice:true,panelText:'small',panelFont:'sans',removePrintPageNumbers:false,smartTypography:true,ignoredWords:[]});
   assert.deepEqual(await fontNames(page), ['Default','Sans serif','Serif','Monospace']);
   let second = await fresh(page);
   await menu(page,'styles-theme');

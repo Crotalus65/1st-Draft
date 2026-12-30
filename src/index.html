@@ -207,8 +207,13 @@
       <fieldset><legend>In this document</legend>
         <label>Footnotes <select name="footnoteFormat"><option value="1">1, 2, 3…</option><option value="a">a, b, c…</option><option value="i">i, ii, iii, iv…</option></select></label>
         <label>Endnotes <select name="endnoteFormat"><option value="1">1, 2, 3…</option><option value="a">a, b, c…</option><option value="i">i, ii, iii, iv…</option></select></label>
-        <small>A change also becomes the numbering of new documents.</small>
       </fieldset>
+      <fieldset><legend>At each section break</legend>
+        <label><input type="checkbox" name="footnoteRestart"> Restart footnotes</label>
+        <label><input type="checkbox" name="endnoteRestart"> Restart endnotes</label>
+        <small>Otherwise the numbers keep running. <span data-some hidden>A dash means that only some of the breaks restart them.</span></small>
+      </fieldset>
+      <small>A change also becomes the numbering of new documents.</small>
     </div><p class="fd-pref-status" role="status"></p>
     <footer class="fd-actions"><button type="button" data-cancel>Cancel</button><button type="button" class="fd-primary" data-apply>OK</button></footer>
   </dialog>

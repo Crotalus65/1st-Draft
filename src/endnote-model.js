@@ -2,7 +2,7 @@
 // document and history. The number is a presentation of reading order.
 import { kindOf, kindName, numberNotes } from './note-labels.js';
 import { markTextRuns } from './style-runs.js';
-import { BREAK, breaksOf, hideBreaks, restoreBreaks, titledByHeading } from './section-break.js';
+import { BREAK, breakAttrs, breaksOf, hideBreaks, restartNumbers, restoreBreaks, titledByHeading } from './section-break.js';
 import { defineExtension } from 'stilo-editor';
 import { DOMParser as ModelParser, DOMSerializer } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
@@ -29,9 +29,9 @@ export function getNotes(state) { return indexKey.getState(state).notes; }
 
 function buildIndex(doc, previous, mapping) {
   const number = numberNotes(doc.attrs.noteSettings);
-  const restarts = breaksOf(doc).filter(({ node }) => node.attrs.restart);
+  const breaks = breaksOf(doc).filter(({ node }) => node.attrs.restart);
   const notes = notesIn(doc).map(entry => {
-    while (restarts.length && restarts[0].pos < entry.pos) { restarts.shift(); number.restart(); }
+    while (breaks.length && breaks[0].pos < entry.pos) restartNumbers(number, breaks.shift().node);
     return { ...entry, number: number(entry.node.attrs) };
   });
   if (previous && previous.notes.length === notes.length && notes.every((entry, i) => {
@@ -126,7 +126,7 @@ function appendLinkedNotes(root, notes, cut = false) {
   for (const el of root.querySelectorAll('sup[data-fd-note], ' + BREAK)) {
     if (el.matches(BREAK)) {
       place(section => el.before(section), el.previousElementSibling);
-      if (el.dataset.type.split(/\s+/).includes('restart')) next.restart();
+      restartNumbers(next, { attrs: breakAttrs(el) });
       continue;
     }
     const entry = byKey.get(el.getAttribute('data-fd-note'));

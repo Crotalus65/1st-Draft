@@ -5,6 +5,7 @@ import mammoth from 'mammoth';
 import { unzipSync, zipSync, strFromU8, strToU8 } from 'fflate';
 import { getBodyOnly, headingScales, newId, normalize } from './style-catalog.js';
 import { textIndex } from './comments.js';
+import { restartToken, withRestart } from './section-break.js';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -139,10 +140,10 @@ function markSections(files, documentXml) {
     if (layout) ends.push({ el, layout });
   }
   ends.slice(0, -1).forEach(({ el }, i) => {
-    const restarts = kind => (wAttr(wChild(wChild(ends[i + 1].layout, kind + 'Pr'), 'numRestart'), 'val') ??
+    const again = kind => (wAttr(wChild(wChild(ends[i + 1].layout, kind + 'Pr'), 'numRestart'), 'val') ??
       wAttr(wChild(notes(kind), 'numRestart'), 'val')) === 'eachSect';
     const [p, r, t] = ['p', 'r', 't'].map(name => doc.createElementNS(W, 'w:' + name));
-    t.textContent = BREAK + (restarts('footnote') || restarts('endnote') ? 'restart' : '');
+    t.textContent = BREAK + restartToken(withRestart(null, { footnote: again('footnote'), endnote: again('endnote') }));
     p.append(r); r.append(t);
     el.after(p);
     // An empty paragraph that only held the end of the section goes.
@@ -339,7 +340,7 @@ export async function importDOCX(input) {
   }
 
   if (markedXml !== documentXml) for (const p of [...body.querySelectorAll('p')]) {
-    if (![BREAK, BREAK + 'restart'].includes(p.textContent)) continue;
+    if (![false, true, 'footnote', 'endnote'].some(restart => p.textContent === BREAK + restartToken(restart))) continue;
     const before = p.previousElementSibling;
     if (p.parentElement === body && before && p.nextElementSibling && !before.matches('hr[data-type]')) {
       const hr = body.ownerDocument.createElement('hr');

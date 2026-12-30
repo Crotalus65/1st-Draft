@@ -2,6 +2,7 @@ import catalog from '../shared/theme.js';
 import { showToolbar, setToolbarSize } from './toolbar.js';
 import { wireTabs } from './tabs.js';
 import { normalizeIgnoredWord } from './ignored-spelling.js';
+import { restartsEverywhere } from './section-break.js';
 
 const { groups, cleanColor, defaultTheme } = catalog;
 
@@ -205,9 +206,17 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
   // documents.
   const numbering = document.getElementById('fd-note-numbering');
   const numberSelects = [...numbering.querySelectorAll('select[name]')];
-  let initialFormats = {};
+  const restartBoxes = [...numbering.querySelectorAll('input[name]')];
+  let initialFormats = {}, initialRestarts = {};
   function showNumbering() {
     initialFormats = {};
+    initialRestarts = {};
+    for (const box of restartBoxes) {
+      const on = initialRestarts[box.name] = restartsEverywhere(editor.state.doc, box.name.replace('Restart',''));
+      box.checked = on === true;
+      box.indeterminate = on === null;
+    }
+    numbering.querySelector('[data-some]').hidden = !restartBoxes.some(box => box.indeterminate);
     for (const select of numberSelects) {
       select.querySelector('[data-imported]')?.remove();
       const kind=select.name.replace('Format','');
@@ -224,16 +233,18 @@ export function preferencesUI(bridge, refreshFonts, editor, changeNumbering, onS
   }
   numbering.querySelector('[data-cancel]').onclick = () => numbering.close();
   numbering.querySelector('[data-apply]').onclick = async () => {
-    const patch = {}, formats = {};
+    const patch = {}, formats = {}, again = {};
     for (const select of numberSelects) if (select.value !== initialFormats[select.name]) {
       patch[select.name]=select.value;
       formats[select.name.replace('Format','')]=select.value;
     }
+    for (const box of restartBoxes) if (!box.indeterminate && box.checked !== initialRestarts[box.name])
+      patch[box.name] = again[box.name.replace('Restart','')] = box.checked;
     if (Object.keys(patch).length) {
       const reply = await bridge.saveSettings(patch);
       if (reply.error) return message(numbering, reply.error, true);
       receive(reply);
-      changeNumbering(formats);
+      changeNumbering(formats, again);
     }
     numbering.close();
   };

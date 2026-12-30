@@ -18,6 +18,21 @@ import { NodeSelection, Plugin, Selection, TextSelection } from 'prosemirror-sta
 
 export const isBreak = node => node?.type.name === 'sectionBreak';
 
+// A break can start the numbers of the footnotes after it again at 1, those
+// of the endnotes, or both (1.3.1). Its `restart` is false, 'footnote',
+// 'endnote', or true for both kinds, which was all that 1.3.0 had.
+const KINDS = ['footnote', 'endnote'];
+export const restarts = (node, kind) => node?.attrs?.restart === true || node?.attrs?.restart === kind;
+// The value for a break with some kinds changed: { footnote: true }.
+export function withRestart(node, changes) {
+  const on = KINDS.filter(kind => changes[kind] ?? restarts(node, kind));
+  return on.length === KINDS.length || (on[0] ?? false);
+}
+// `number` is a counter from note-labels.js that has come to a break.
+export function restartNumbers(number, node) {
+  for (const kind of KINDS) if (restarts(node, kind)) number.restart(kind);
+}
+
 const cached = new WeakMap();
 // The section breaks of a document, in order: [{ pos, node }].
 export function breaksOf(doc) {
@@ -26,6 +41,24 @@ export function breaksOf(doc) {
   doc.forEach((node, pos) => { if (isBreak(node)) list.push({ pos, node }); });
   cached.set(doc, list);
   return list;
+}
+// Whether a kind of note starts again at every break of the document: true,
+// false, or null when some breaks do that and others do not. This is what
+// Notes → Note Numbering… shows, and what the next break will do. A document
+// without a break has the choice made there for its first one.
+export const AT_BREAKS = 'fd:section-break';
+const chosen = (doc, kind) => doc.attrs.noteSettings?.[kind]?.[AT_BREAKS] === 'restart';
+export function restartsEverywhere(doc, kind) {
+  const breaks = breaksOf(doc), on = breaks.filter(({ node }) => restarts(node, kind)).length;
+  return breaks.length ? on === breaks.length || (on ? null : false) : chosen(doc, kind);
+}
+// The same choice for every break, as part of a transaction.
+export function restartAtBreaks(tr, changes) {
+  for (const { pos, node } of breaksOf(tr.doc)) {
+    const restart = withRestart(node, changes);
+    if (restart !== node.attrs.restart) tr.setNodeAttribute(pos, 'restart', restart);
+  }
+  return tr;
 }
 // The notes each break lists, and last those for the end of the document,
 // whose pos is null. `notes` are in reading order.
@@ -55,6 +88,11 @@ export function titledByHeading(before, kinds) {
 const TOKEN = 'fd-section';
 export const BREAK = `hr[data-type~="${TOKEN}"]`;
 const STORED = '[data-fd-section-break]';
+export const restartToken = restart => restart === true ? 'restart' : restart ? `restart-${restart}s` : '';
+export function breakAttrs(el) {
+  const tokens = el.dataset.type.split(/\s+/), named = kind => tokens.includes('restart') || tokens.includes(restartToken(kind));
+  return { restart: withRestart(null, { footnote: named('footnote'), endnote: named('endnote') }), footnotes: tokens.includes('footnotes') };
+}
 export function hideBreaks(root) {
   for (const hr of root.querySelectorAll(BREAK)) {
     const div = hr.ownerDocument.createElement('div');
@@ -99,7 +137,8 @@ export function createSectionBreaks() {
     line.append(label, button);
     dom.append(notes, line);
     const paint = () => {
-      label.textContent = node.attrs.restart ? 'Section break · note numbers restart' : 'Section break';
+      const { restart } = node.attrs;
+      label.textContent = 'Section break' + (restart ? ` · ${restart === true ? 'note' : restart} numbers restart` : '');
     };
     paint();
     return {
@@ -117,6 +156,17 @@ export function createSectionBreaks() {
       stopEvent: event => !!event.target.closest?.('.fd-section-notes, button'),
       ignoreMutation: () => true,
     };
+  }
+
+  function likeTheRest(node, doc) {
+    const changes = {};
+    for (const kind of KINDS) {
+      const rule = restartsEverywhere(doc, kind);
+      // A document with no breaks and no choice takes the break as it is.
+      if (rule || rule === false && breaksOf(doc).length) changes[kind] = rule;
+    }
+    const restart = withRestart(node, changes);
+    return restart === node.attrs.restart ? node : node.type.create({ ...node.attrs, restart });
   }
 
   // With the break selected, anything typed or pasted goes into the text
@@ -139,12 +189,16 @@ export function createSectionBreaks() {
           return false;
         },
       },
-      // A list, table or quotation cannot hold a break.
+      // A list, table or quotation cannot hold a break. Anywhere else, a
+      // pasted one does what the breaks of this document do.
       transformPasted(slice, view) {
-        if (view.state.selection.$from.depth < 2) return slice;
-        const kept = [];
-        slice.content.forEach(node => { if (!isBreak(node)) kept.push(node); });
-        return kept.length === slice.content.childCount ? slice : new Slice(Fragment.from(kept), slice.openStart, slice.openEnd);
+        const { doc, selection } = view.state, blocks = [];
+        slice.content.forEach(node => {
+          if (!isBreak(node)) blocks.push(node);
+          else if (selection.$from.depth < 2) blocks.push(likeTheRest(node, doc));
+        });
+        return blocks.every((node, i) => node === slice.content.maybeChild(i)) && blocks.length === slice.content.childCount
+          ? slice : new Slice(Fragment.from(blocks), slice.openStart, slice.openEnd);
       },
     },
     // Text that arrives without a key press: an input method, the emoji
@@ -200,15 +254,12 @@ export function createSectionBreaks() {
       nodes: () => ({
         sectionBreak: {
           atom: true,
-          // restart: note numbers begin again at 1 after the break.
-          // footnotes: Writer lists the section's footnotes here too, not at
-          // the foot of the page. Set only by a Writer document.
+          // restart: see above.
+          // footnotes: Writer keeps the section's footnotes in the section
+          // too, though none restart. Set only by a Writer document.
           attrs: { restart: { default: false }, footnotes: { default: false } },
-          parseDOM: [{ tag: BREAK, priority: 60, getAttrs: el => {
-            const tokens = el.dataset.type.split(/\s+/);
-            return { restart: tokens.includes('restart'), footnotes: tokens.includes('footnotes') };
-          } }],
-          toDOM: ({ attrs }) => ['hr', { 'data-type': [TOKEN, attrs.restart && 'restart', attrs.footnotes && 'footnotes'].filter(Boolean).join(' ') }],
+          parseDOM: [{ tag: BREAK, priority: 60, getAttrs: breakAttrs }],
+          toDOM: ({ attrs }) => ['hr', { 'data-type': [TOKEN, restartToken(attrs.restart), attrs.footnotes && 'footnotes'].filter(Boolean).join(' ') }],
         },
       }),
       plugins: () => [plugin()],
@@ -253,8 +304,10 @@ export function createSectionBreaks() {
       if (!tr.doc.textBetween(0, place, '', '\ufffc')) return status('A section break needs text before it.');
       const $place = tr.doc.resolve(place);
       if (isBreak(node) || isBreak($place.nodeBefore) || isBreak($place.nodeAfter)) return status('There is already a section break here.');
-      const { sectionBreak, paragraph } = state.schema.nodes;
-      tr.insert(place, place === tr.doc.content.size ? [sectionBreak.create(), paragraph.create()] : sectionBreak.create());
+      const { sectionBreak, paragraph } = state.schema.nodes, changes = {};
+      for (const kind of KINDS) changes[kind] = restartsEverywhere(state.doc, kind) ?? chosen(state.doc, kind);
+      const added = sectionBreak.create({ restart: withRestart(null, changes) });
+      tr.insert(place, place === tr.doc.content.size ? [added, paragraph.create()] : added);
       view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(place + 1), 1)));
       // The notes are in their new place by now, and may have moved the cursor.
       view.dispatch(view.state.tr.scrollIntoView());
@@ -284,9 +337,10 @@ export function createSectionBreaks() {
     return {
       insert,
       remove(pos) { removeAt(pos); editor.focus(); },
-      restart(pos) {
+      // For one break: the right-click commands of its line.
+      restart(pos, kind) {
         const node = at(pos);
-        if (node) editor.view.dispatch(closeHistory(editor.state.tr).setNodeAttribute(pos, 'restart', !node.attrs.restart));
+        if (node) editor.view.dispatch(closeHistory(editor.state.tr).setNodeAttribute(pos, 'restart', withRestart(node, { [kind]: !restarts(node, kind) })));
         editor.focus();
       },
       // The break whose line a mouse event is on.

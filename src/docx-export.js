@@ -11,6 +11,7 @@ import { DOMParser as ModelParser } from 'prosemirror-model';
 import { characterProps, effectKeys, getManifest, headingScales, mapped, resolved } from './style-catalog.js';
 import { annotatedJSON, commentsOf } from './comments.js';
 import { kindOf } from './note-labels.js';
+import { restarts } from './section-break.js';
 import { fontFamily, ofColor } from './odt.js';
 import { pt } from './units.js';
 import { fromBase64 } from './base64.js';
@@ -438,20 +439,20 @@ export async function exportDOCX(ed, title, { fidelity = {} } = {}) {
   function blocks(arr, ctx) { return (arr || []).flatMap((n) => block(n, ctx)); }
 
   // Word numbers endnotes i, ii, iii unless it is told otherwise.
-  const props = (kind, restart) => ({
+  const props = (kind, before) => ({
     numberFormat: { type: noteFormats[noteSettings[kind]?.['style:num-format']] || NumberFormat.DECIMAL },
-    restart: restart ? NoteNumberRestart.EACH_SECTION : undefined,
+    restart: restarts(before, kind) ? NoteNumberRestart.EACH_SECTION : undefined,
   });
   // A section break ends a Word section. The one after it goes on in place.
-  const parts = [{ content: [], restart: false }];
+  const parts = [{ content: [], before: null }];
   for (const n of doc.content || []) {
-    if (n.type === 'sectionBreak') parts.push({ content: [], restart: n.attrs?.restart });
+    if (n.type === 'sectionBreak') parts.push({ content: [], before: n });
     else parts.at(-1).content.push(n);
   }
-  const sections = parts.map(({ content, restart }, at) => {
+  const sections = parts.map(({ content, before }, at) => {
     const children = blocks(content, { size: defaultSize, width: textWidth });
     return { children: children.length ? children : [new Paragraph('')], properties: { page, type: at ? SectionType.CONTINUOUS : undefined,
-      footnoteProperties: props('footnote', restart), endnoteProperties: props('endnote', restart) } };
+      footnoteProperties: props('footnote', before), endnoteProperties: props('endnote', before) } };
   });
   const name = stripDocumentExtension(title);
   const document_ = new Document({

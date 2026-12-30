@@ -8,6 +8,7 @@ import { cleanProps, builtInProps, characterProps, effectKeys } from './style-ca
 import { collectedNotes, readFidelity, styleDigest } from './odf-fidelity.js';
 import { newListId } from './list-styles.js';
 import { numberNotes } from './note-labels.js';
+import { AT_BREAKS, restarts, withRestart } from './section-break.js';
 import { textIndex } from './comments.js';
 
 const mime = 'application/vnd.oasis.opendocument.text';
@@ -117,6 +118,8 @@ export async function importODT(input, schema) {
     controls = new Map(),
     listById = new Map(), previousLists = new Map();
   const fidelity = readFidelity({styles,content,meta,body,files,model});
+  for (const kind of ['footnote', 'endnote']) if (savedStyles.atBreaks?.includes?.(kind))
+    fidelity.noteSettings[kind] = { ...fidelity.noteSettings[kind], [AT_BREAKS]: 'restart' };
   const review = metadata('1st Draft review');
   const extra = new Map(
     (Array.isArray(review) ? review : [])
@@ -630,21 +633,34 @@ export async function importODT(input, schema) {
     }
   }
   // Section breaks stand between two blocks. A section at the very end of a
-  // document needs none: its notes come last there anyway. When a section's
-  // first number is not the next one, its numbers start again.
+  // document needs none: its notes come last there anyway. A section that has
+  // a first number of its own starts that kind of note again, unless it is
+  // the one that would come next anyway.
   function sections(content) {
     const out = [], number = numberNotes(fidelity.noteSettings);
-    let before = null, restarted = false;
+    let before = null;
     const count = n => { if (n.type === 'endnote') number(n.attrs); n.content?.forEach(count); };
     for (const n of content) {
       if (n.sectionStart) {
-        const own = Object.entries(n.sectionStart).some(([kind, value]) =>
-          value != null && (value !== number.next(kind) || (value === 1 && !restarted)));
-        if (before && own) { before.attrs.restart = restarted = true; number.restart(); }
+        for (const [kind, value] of Object.entries(before ? n.sectionStart : {})) {
+          if (value == null || (value !== 1 && value === number.next(kind))) continue;
+          before.attrs.restart = withRestart(before, { [kind]: true });
+          number.restart(kind);
+        }
       } else if (n.type !== 'sectionBreak') { out.push(n); count(n); }
       else if (out.length && out.at(-1).type !== 'sectionBreak') out.push(before = n);
     }
     if (out.at(-1)?.type === 'sectionBreak') out.pop();
+    // A file as 1st Draft wrote it lists its breaks. In one from 1.3.0, which
+    // did not, footnotes and endnotes always started again together.
+    if (nativeStyles) {
+      const breaks = out.filter(n => n.type === 'sectionBreak'), saved = savedStyles.breaks;
+      if (!saved) for (const n of breaks) n.attrs.restart = !!n.attrs.restart;
+      else if (saved.length === breaks.length) breaks.forEach((n, i) => {
+        n.attrs = { restart: withRestart(null, { footnote: restarts({ attrs: saved[i] }, 'footnote'), endnote: restarts({ attrs: saved[i] }, 'endnote') }),
+          footnotes: saved[i]?.footnotes === true };
+      });
+    }
     return out;
   }
   const tree = sections(blocks(body)),

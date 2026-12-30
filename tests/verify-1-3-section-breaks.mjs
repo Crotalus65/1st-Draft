@@ -2,7 +2,8 @@
 // the notes it lists and their numbers, and the way it travels through the
 // clipboard, HTML, PDF, ODT, Writer and Word. Also three faults in the
 // numbers of notes: endnotes in Word files, endnotes from Writer sections,
-// and footnotes that Writer started again on every page.
+// and footnotes that Writer started again on every page. From 1.3.1 the
+// footnotes and the endnotes can each start again in every section.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -87,11 +88,12 @@ function tools() {
     },
     at(i, offset = 0, j = i, to = offset) { ed.commands.select(place(i, offset), place(j, to)); ed.focus(); },
     select(i) { ed.commands.selectNode(start(i)); ed.focus(); },
-    // The blocks of the document. A § is a section break, §r one that restarts the numbers.
+    // The blocks of the document. A § is a section break, §r one that
+    // restarts the numbers, §F one for footnotes alone and §E for endnotes.
     shape() {
       const out = [];
       ed.state.doc.check();
-      ed.state.doc.forEach(b => out.push(b.type.name === 'sectionBreak' ? '§' + (b.attrs.restart ? 'r' : '') + (b.attrs.footnotes ? 'f' : '')
+      ed.state.doc.forEach(b => out.push(b.type.name === 'sectionBreak' ? '§' + ({ true: 'r', footnote: 'F', endnote: 'E' }[b.attrs.restart] || '') + (b.attrs.footnotes ? 'f' : '')
         : (short[b.type.name] || b.type.name) + ':' + b.textContent));
       return out.join(' ');
     },
@@ -150,10 +152,17 @@ async function withFile(file, checks) {
   await page.waitForFunction(name => document.getElementById('fd-file-location').textContent.endsWith(name), file.split(/[\\/]/).pop());
   await page.waitForTimeout(150);
   await checks();
-  const w = await app.browserWindow(page), closed = page.waitForEvent('close');
-  await w.evaluate(w => w.close());
-  await closed;
+  await close();
   page = first;
+}
+// Closes the window. Changes in it are not saved.
+async function close() {
+  const w = await app.browserWindow(page), closed = page.waitForEvent('close');
+  const changed = await page.evaluate(() => window.__firstDraft.state.dirty);
+  await w.evaluate(w => { w.focus(); w.close(); });
+  // The window can be gone before the click has returned.
+  if (changed) await page.locator('#fd-close-dialog [data-choice="discard"]').click().catch(() => {});
+  await closed;
 }
 // A document that is open comes to the front, so a copy of it is opened.
 function copyOf(file) {
@@ -244,9 +253,9 @@ try {
   check('the Remove button on the line takes that one, and the cursor stays', await shape() === 'p:One p:Two § p:Three' && await cursor() === 'Three@2' &&
     await page.evaluate(() => document.activeElement.classList.contains('ProseMirror')));
   let items = await rightClick(line());
-  same('a right-click on the line has its two commands', (await items.allInnerTexts()).join('/'), 'Restart Note Numbers After This Break/Remove Section Break');
-  await items.nth(1).click();
-  same('the second one removes it', await shape(), 'p:One p:Two p:Three');
+  same('a right-click on the line has its own commands', (await items.allInnerTexts()).join('/'), 'Restart Footnotes After This Break/Restart Endnotes After This Break/Remove Section Break');
+  await items.last().click();
+  same('the last one removes it', await shape(), 'p:One p:Two p:Three');
 
   // ---- keys
   const two = `p('One', en('n1')), brk(), p('Two')`;
@@ -300,18 +309,105 @@ try {
   // ---- its notes
   await T('set', THREE);
   same('numbers go on past a break', await screen(), 'One1 | [Endnotes] | 1. n1 | § | Two2 | [Endnotes] | 2. n2 | § | Three3 | [Endnotes] | 3. n3');
+  const ticks = async items => (await items.evaluateAll(all => all.map(item => item.getAttribute('aria-checked')))).join();
   items = await rightClick(line());
-  same('restarting them is off', await items.first().getAttribute('aria-checked'), 'false');
-  await items.first().click();
+  same('restarting them is off', await ticks(items), 'false,false,');
+  await items.nth(1).click();
   await page.waitForTimeout(80);
-  same('Restart Note Numbers After This Break starts them again', await screen(), 'One1 | [Endnotes] | 1. n1 | § | Two1 | [Endnotes] | 1. n2 | § | Three2 | [Endnotes] | 2. n3');
-  check('the line says so', /restart/.test(await line().innerText()) && !/restart/.test(await line(1).innerText()));
+  same('Restart Endnotes After This Break starts them again', await screen(), 'One1 | [Endnotes] | 1. n1 | § | Two1 | [Endnotes] | 1. n2 | § | Three2 | [Endnotes] | 2. n3');
+  check('the line says so', /endnote numbers restart/.test(await line().innerText()) && !/restart/.test(await line(1).innerText()));
   items = await rightClick(line());
-  same('and the command is checked', await items.first().getAttribute('aria-checked'), 'true');
+  same('and the command is checked', await ticks(items), 'false,true,');
   await page.keyboard.press('Escape');
   await T('at', 0, 1);
   await press('Control+z');
   check('Undo takes the restart back', /Two2/.test(await screen()));
+
+  // ---- each kind of note on its own, in every section (1.3.1)
+  const BOTH = `h('A'), p('One', fn('f1'), en('e1'), fn('f2')), brk(), h('B'), p('Two', fn('f3'), en('e2')), brk(), h('C'), p('Three', fn('f4'), en('e3'))`;
+  const texts = () => page.evaluate(() => Array.from(document.querySelectorAll('#editor .ProseMirror > p'), p => p.textContent).join(' '));
+  const dialog = page.locator('#fd-note-numbering'), foot = dialog.locator('[name=footnoteRestart]'), end = dialog.locator('[name=endnoteRestart]');
+  const state = () => dialog.locator('input').evaluateAll(all => all.map(box => box.indeterminate ? 'some' : box.checked ? 'on' : 'off').join());
+  async function numbering(change, ok = true) {
+    await menu('notes-numbering');
+    await dialog.waitFor();
+    const before = await state();
+    await change?.();
+    await dialog.locator(ok ? '[data-apply]' : '[data-cancel]').click();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForTimeout(80);
+    return before;
+  }
+  await T('set', BOTH);
+  same('both kinds of note run on past a break', await texts(), 'One112 Two32 Three43');
+  same('Note Numbering has both restarts off', await numbering(() => foot.check(), false), 'off,off');
+  same('and Cancel leaves them off', await texts() + await shape(), 'One112 Two32 Three43h:A p:One § h:B p:Two § h:C p:Three');
+  await numbering(() => foot.check());
+  same('Restart footnotes starts those again in every section, and the endnotes run on', await screen(), 'A | One112 | [Footnotes] | 1. f1 | 2. f2 | [Endnotes] | 1. e1 | § | ' +
+    'B | Two12 | [Footnotes] | 1. f3 | [Endnotes] | 2. e2 | § | C | Three13 | [Footnotes] | 1. f4 | [Endnotes] | 3. e3');
+  check('each line says so', /footnote numbers restart/.test(await line().innerText()) && /footnote numbers restart/.test(await line(1).innerText()));
+  await T('at', 1, 1);
+  await press('Control+z');
+  same('one Undo runs them on again', await shape(), 'h:A p:One § h:B p:Two § h:C p:Three');
+  await numbering(() => end.check());
+  same('Restart endnotes does the same for the endnotes alone', await texts(), 'One112 Two31 Three41');
+  await numbering(() => foot.check());
+  same('and with both, everything starts again', await texts() + ' ' + await shape(), 'One112 Two11 Three11 h:A p:One §r h:B p:Two §r h:C p:Three');
+  same('it shows what is set', await numbering(() => end.uncheck()), 'on,on');
+  await T('at', 7, 'end');
+  await menu(INSERT);
+  same('a new break does what the others do', await shape(), 'h:A p:One §F h:B p:Two §F h:C p:Three §F p:');
+  items = await rightClick(line(1));
+  same('its right-click commands show it too', await ticks(items), 'true,false,');
+  await items.first().click();
+  await page.waitForTimeout(80);
+  same('one break can differ', await texts(), 'One112 Two12 Three23 ');
+  same('Note Numbering then shows neither yes nor no, and OK alone changes nothing', await numbering() + ' ' + await shape(), 'some,off h:A p:One §F h:B p:Two § h:C p:Three §F p:');
+  await numbering(() => end.check());
+  same('nor does the other choice', await shape(), 'h:A p:One §r h:B p:Two §E h:C p:Three §r p:');
+  await numbering(() => foot.check());
+  same('until it is made for all of them', await shape(), 'h:A p:One §r h:B p:Two §r h:C p:Three §r p:');
+
+  // A pasted break does what the breaks of its new document do.
+  await T('set', `p('One', fn('f1')), brk({ restart: true }), p('Two')`);
+  await T('at', 0, 0, 2, 0);
+  await press('Control+c');
+  for (const [label, build, after] of [
+    ['a pasted break runs on where the others do', `p('x', en('n')), brk(), p('y')`, 'p:x § p:One § p:y'],
+    ['and starts again where they do', `p('x', en('n')), brk({ restart: 'footnote' }), p('y')`, 'p:x §F p:One §F p:y'],
+    ['and keeps its own way where there are none', `p('x')`, 'p:x p:One §r p:'],
+  ]) {
+    await T('set', build);
+    const last = build.includes('brk') ? 2 : 0;
+    if (last) await T('at', last, 0); else await T('at', 0, 'end');
+    await press(...(last ? ['Control+v'] : ['Enter', 'Control+v']));
+    await until('the paste', async () => (await shape()).includes('One'));
+    same(label, await shape(), after);
+  }
+
+  // Before there is a break, the choice waits for the first one, in the file too.
+  await T('set', `p('One', fn('f1')), p('Two', fn('f2'))`);
+  await numbering(() => foot.check());
+  check('without a break the choice is kept for the first one', /when you insert a section break/.test(await status()) && await texts() === 'One1 Two2');
+  await withFile(copyOf(await save(null, join(docs, 'waiting.odt'))), async () => {
+    await T('at', 0, 'end');
+    await menu(INSERT);
+    same('and is still there in the file', await shape() + ' ' + await texts(), 'p:One §F p:Two One1 Two1');
+  });
+  const setting = name => JSON.parse(readFileSync(join(profile, 'Data', 'settings.json'), 'utf8'))[name];
+  check('it is the choice for new documents too', setting('footnoteRestart') === true && setting('endnoteRestart') === true);
+  const next = app.waitForEvent('window'), first = page;
+  await menu('file-new');
+  page = await ready(await next);
+  await page.keyboard.insertText('New');
+  await menu(INSERT);
+  same('as the next one shows', await shape(), 'p:New §r p:');
+  await close();
+  page = first;
+  await T('set', BOTH);
+  await numbering(async () => { await foot.check(); await end.check(); });
+  await numbering(async () => { await foot.uncheck(); await end.uncheck(); });
+  check('and off again', await texts() === 'One112 Two32 Three43' && setting('footnoteRestart') === false && setting('endnoteRestart') === false);
 
   await T('set', `p('One', en('n1')), h('Notes'), brk(), h('References')`);
   same('a heading typed above the break is the title of the notes', await screen(), 'One1 | Notes | 1. n1 | § | References');
@@ -376,6 +472,9 @@ try {
   const order = main.match(/<h[12][^>]*>[^<]*|End (?:one|two)\.|data-fd-section-break="[^"]*" hidden|<hr/g).map(s => s.replace(/<h[12][^>]*>/, '')).join(' | ');
   same('HTML has the notes at the break, under the typed title', order, 'Body | Notes | End one. | data-fd-section-break="restart" hidden | References | Endnotes | End two.');
   await withFile(html, async () => same('and opens again as it was', await screen(), FULLSCREEN));
+  await T('set', `p('One', fn('f'), en('e')), brk({ restart: 'footnote' }), p('Two', fn('f'), en('e')), brk({ restart: 'endnote' }), p('Three', fn('f'), en('e'))`);
+  await withFile(await save('file-export-html', join(docs, 'kinds.html')), async () => same('with one kind of note restarting too', await shape() + ' ' + await texts(), 'p:One §F p:Two §E p:Three One11 Two12 Three21'));
+  await T('set', FULL);
   await page.emulateMedia({ media: 'print' });
   const printed = await page.evaluate(() => {
     const top = el => el.getBoundingClientRect().top, [first, second] = document.querySelectorAll('.fd-endnotes li');
@@ -405,6 +504,33 @@ try {
   const styles = Object.fromEntries(Array.from(part(chapters, 'content.xml').matchAll(/<style:style style:name="(\w+)" style:family="section">.*?text:note-class="endnote"(?: text:start-value="(\d+)")?/g), m => [m[1], m[2] || '-']));
   same('once numbers restart, each section says where its own begin', Array.from(part(chapters, 'content.xml').matchAll(/<text:section text:style-name="(\w+)"/g), m => styles[m[1]]).join(), '-,1,2,1');
   await withFile(copyOf(chapters), async () => same('and only the breaks that restart come back so', await shape(), 'h:1 p:ab §r h:2 p:c § h:3 p:d §r h:4 p:e'));
+  // Footnotes, endnotes, or first the one and then the other. Some sections
+  // have no notes, so that their numbers alone do not tell what was chosen.
+  const sectionsOf = file => {
+    const xml = part(file, 'content.xml');
+    const layouts = Object.fromEntries(Array.from(xml.matchAll(/<style:style style:name="(\w+)" style:family="section">(.*?)<\/style:style>/g), ([, name, layout]) =>
+      [name, Array.from(layout.matchAll(/note-class="(foot|end)note"(?: text:start-value="(\d+)")?/g), m => m[1] + (m[2] || '')).join('+')]));
+    return Array.from(xml.matchAll(/<text:section text:style-name="(\w+)"/g), m => layouts[m[1]]).join(' ');
+  };
+  const oneToFour = (...breaks) => ['One', 'Two', 'Three', 'Four'].map((t, i) => (i === 1 ? `p('Two')` : `p('${t}', fn('f'), en('e'))`) + (i < 3 ? `, brk({ restart: ${breaks[i]} })` : '')).join(', ');
+  for (const [label, breaks, inWriter, after] of [
+    ['footnotes that restart have a first number in every section', [`'footnote'`, `'footnote'`, `'footnote'`], 'foot+end foot1+end foot1+end foot1+end', 'p:One §F p:Two §F p:Three §F p:Four'],
+    ['endnotes that restart leave the footnotes to the page', [`'endnote'`, `'endnote'`, `'endnote'`], 'end end1 end1 end1', 'p:One §E p:Two §E p:Three §E p:Four'],
+    ['each kind has its own first numbers', [`'footnote'`, 'false', `'endnote'`], 'foot+end foot1+end foot1+end foot2+end1', 'p:One §F p:Two § p:Three §E p:Four'],
+  ]) {
+    await T('set', oneToFour(...breaks));
+    const file = await save(null, join(docs, label + '.odt'));
+    same(label, sectionsOf(file), inWriter);
+    await withFile(copyOf(file), async () => same('and the breaks come back as they were', await shape(), after));
+  }
+  // Version 1.3.0 wrote no list of the breaks, and restarted both kinds at once.
+  await T('set', oneToFour('true', 'false', 'false'));
+  const older = await save(null, join(docs, 'from-1-3-0.odt')), oldFiles = unzipSync(readFileSync(older));
+  oldFiles['content.xml'] = strToU8(strFromU8(oldFiles['content.xml']).replace(/<text:notes-configuration text:note-class="footnote"[^>]*>/g, ''));
+  oldFiles['meta.xml'] = strToU8(strFromU8(oldFiles['meta.xml']).replace(/&quot;breaks&quot;:\[.*?\],|"breaks":\[.*?\],/, ''));
+  check('a file from 1.3.0 has no list of its breaks', !strFromU8(oldFiles['meta.xml']).includes('breaks'));
+  writeFileSync(older, zipSync(oldFiles));
+  await withFile(copyOf(older), async () => check('and both kinds restart as they did there', (await shape()).startsWith('p:One §r p:Two'), await shape()));
   await T('set', `p('One', en('n1'), fn('f1')), p('Two')`);
   const unbroken = await save(null, join(docs, 'plain.odt'));
   check('without a break there is no section', !part(unbroken, 'content.xml').includes('<text:section'));
@@ -433,6 +559,11 @@ try {
   check('they are numbered 1, 2, 3 and start again where the break says', ends.every(s => /<w:endnotePr><w:numFmt w:val="decimal"\/>/.test(s)) &&
     !ends[0].includes('numRestart') && (ends[1].match(/<w:numRestart w:val="eachSect"\/>/g) || []).length === 2);
   await withFile(docx, async () => same('and Word gives the break back', await screen(), FULLSCREEN));
+  await T('set', oneToFour(`'footnote'`, 'false', `'endnote'`));
+  const kinds = await save('file-export-docx', join(docs, 'kinds.docx'));
+  same('Word restarts only the kind that was chosen', Array.from(part(kinds, 'word/document.xml').matchAll(/<w:sectPr\b.*?<\/w:sectPr>/gs), ([layout]) =>
+    ['footnote', 'endnote'].filter(kind => new RegExp(`<w:${kind}Pr>(?:(?!</w:${kind}Pr>).)*numRestart`).test(layout)).join('+') || '-').join(), '-,footnote,-,endnote');
+  await withFile(kinds, async () => same('and gives that back too', await shape(), 'p:One §F p:Two § p:Three §E p:Four'));
   await T('set', `p('One', en('n1'), en('n2')), p('Two')`);
   const plain = await save('file-export-docx', join(docs, 'plain.docx'));
   check('without a break, endnotes are still 1, 2, 3 and not i, ii, iii', /<w:endnotePr><w:numFmt w:val="decimal"\/><\/w:endnotePr>/.test(part(plain, 'word/document.xml')) &&
@@ -448,7 +579,7 @@ try {
     writeFileSync(file, zipSync(files));
     return file;
   };
-  await withFile(word('by-section.docx', '<w:pos w:val="sectEnd"/>'), async () => same('a Word document with endnotes at the end of its sections opens with breaks', await shape(), 'p:One p:Two § p:\ue004Refs §r p:Late'));
+  await withFile(word('by-section.docx', '<w:pos w:val="sectEnd"/>'), async () => same('a Word document with endnotes at the end of its sections opens with breaks', await shape(), 'p:One p:Two § p:\ue004Refs §E p:Late'));
   await withFile(word('by-document.docx', ''), async () => check('one with sections for its pages alone does not', !(await shape()).includes('§'), await shape()));
 
   // ---- a draft that was never saved

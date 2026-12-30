@@ -48,6 +48,8 @@ const validZoom = value => Number.isFinite(value) && value >= ZOOM.min && value 
 const state = {
   settings: {
     fontSource: 'portable', startup: 'restore', startupStyles: null, footnoteFormat: '1', endnoteFormat: '1',
+    // Whether they start again at each section break (1.3.1).
+    footnoteRestart: false, endnoteRestart: false,
     snapshots: true, snapshotHours: 1, snapshotDays: 30, importNotice: true,
     panelText: 'small', panelFont: 'sans', removePrintPageNumbers: false,
     // Remembered from 3.11.0: Format → Smart Typography, and the words
@@ -138,6 +140,8 @@ function load() {
   if (typeof previous?.startupStyles === 'string' && /\.1stS$/i.test(previous.startupStyles)) settings.startupStyles = previous.startupStyles;
   for (const key of ['footnoteFormat', 'endnoteFormat'])
     if (NOTE_FORMATS.includes(previous?.[key])) settings[key] = previous[key];
+  for (const key of ['footnoteRestart', 'endnoteRestart'])
+    if (typeof previous?.[key] === 'boolean') settings[key] = previous[key];
   const stored = readPreference('theme.json');
   if (stored) { try { state.theme = validateTheme(stored); } catch { /* use the built-in pair */ } }
 }
@@ -307,6 +311,8 @@ function register(handleDocument) {
     if (['new', 'restore'].includes(patch?.startup)) next.startup = patch.startup;
     for (const key of ['footnoteFormat', 'endnoteFormat'])
       if (NOTE_FORMATS.includes(patch?.[key])) next[key] = patch[key];
+    for (const key of ['footnoteRestart', 'endnoteRestart'])
+      if (typeof patch?.[key] === 'boolean') next[key] = patch[key];
     if (patch?.startupStyles === null) next.startupStyles = null;
     else if (patch?.startupStyles && patch.startupStyles !== current.startupStyles) {
       if (patch.startupStyles !== doc.chosenStyle) throw Error('Choose the style file again.');

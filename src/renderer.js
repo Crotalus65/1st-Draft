@@ -13,7 +13,7 @@ import { preferencesUI } from './preferences.js';
 import { watchDraftColors } from './screen-colors.js';
 import endnoteCss from './endnote-print.txt';
 import { createNoteModel, prepareNoteHTML } from './endnote-model.js';
-import { createSectionBreaks } from './section-break.js';
+import { AT_BREAKS, breaksOf, createSectionBreaks, restartAtBreaks, restarts } from './section-break.js';
 import { createComments, restoreComments } from './comments.js';
 import { attachComments } from './comments-ui.js';
 import { importMarkdown } from './markdown.js';
@@ -515,7 +515,7 @@ document.addEventListener('contextmenu', event => {
   // The line of a section break has a menu of its own.
   breakTarget = sections.under(event);
   bridge.setContextList?.(listTarget ? { kind: listTarget.kind, value: listTarget.value }
-    : breakTarget ? { kind: 'sectionBreak', restart: breakTarget.node.attrs.restart } : null);
+    : breakTarget ? { kind: 'sectionBreak', footnote: restarts(breakTarget.node, 'footnote'), endnote: restarts(breakTarget.node, 'endnote') } : null);
   // Right-click → Clone Formatting picks up the formatting where you clicked
   // (or at the start of the selection, when you clicked inside it).
   const { selection } = editor.state;
@@ -592,10 +592,15 @@ const { updateStatusbar, flashStatus, updateLocation, updateSaveState, applyZoom
 const help = attachHelp(bridge, { focusText: () => editor.focus() });
 painter = attachFormatPainter(editor, { onChange: () => setDirty(true), status: flashStatus });
 
-const preferences = preferencesUI(bridge, refreshFonts, editor, formats => {
-  const opts=structuredClone(editor.state.doc.attrs.noteSettings || {});
+// Notes → Note Numbering…: what changed for each kind of note. `again` is
+// whether it starts again at each section break.
+const preferences = preferencesUI(bridge, refreshFonts, editor, (formats, again) => {
+  const { doc, tr } = editor.state;
+  const opts=structuredClone(doc.attrs.noteSettings || {});
   for (const [kind,format] of Object.entries(formats)) opts[kind]={...opts[kind],'style:num-format':format};
-  editor.view.dispatch(editor.state.tr.setDocAttribute('noteSettings',opts));
+  for (const [kind,on] of Object.entries(again)) opts[kind]={...opts[kind],[AT_BREAKS]:on?'restart':'continue'};
+  editor.view.dispatch(restartAtBreaks(tr,again).setDocAttribute('noteSettings',opts));
+  if (Object.keys(again).length && !breaksOf(doc).length) flashStatus('This takes effect when you insert a section break.');
 }, settings => {
   // Kept from one session to the next, and the same in every window
   // (3.11.0): Format → Smart Typography and the words Ignore was chosen for.
@@ -662,12 +667,13 @@ function suggestedName() {
 // ------------------------------------------------------------ file actions --
 
 function defaultNoteSettings() {
-  const formats = {};
+  const chosen = {};
   for (const kind of ['footnote', 'endnote']) {
     const format = preferences.settings[kind + 'Format'];
-    if (format === 'a' || format === 'i') formats[kind] = { 'style:num-format': format };
+    if (format === 'a' || format === 'i') chosen[kind] = { 'style:num-format': format };
+    if (preferences.settings[kind + 'Restart']) chosen[kind] = { ...chosen[kind], [AT_BREAKS]: 'restart' };
   }
-  return Object.keys(formats).length ? formats : null;
+  return Object.keys(chosen).length ? chosen : null;
 }
 
 // `body` is HTML, or a finished document (JSON) from the text and RTF readers.
@@ -768,6 +774,7 @@ bridge.onMenuAction(async (action) => {
   if (action && typeof action === 'object') {
     if (action.action === 'endnote:edit') endnotes.show(action.key);
     else if (action.action === 'list:style') changeListStyle(editor, listTarget, action.kind, action.value);
+    else if (action.action === 'section:restart') { if (breakTarget) sections.restart(breakTarget.pos, action.kind); }
     else if (action.action === 'spelling:ignore') {
       // Left alone here at once, and in every window and session from now
       // on (3.11.0): the main process keeps the list.
@@ -825,7 +832,6 @@ async function runAction(action) {
     case 'section:insert': endnotes.close(false); comments.close(); sections.insert(); break;
     case 'section:remove': endnotes.close(false); comments.close(); sections.remove(); break;
     case 'section:remove-here': if (breakTarget) sections.remove(breakTarget.pos); break;
-    case 'section:restart': if (breakTarget) sections.restart(breakTarget.pos); break;
     case 'open': await openDocument(); break;
     case 'save': await save(false); break;
     case 'saveAs': await save(true); break;
